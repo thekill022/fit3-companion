@@ -1,0 +1,251 @@
+package dev.fit3companion
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import java.util.concurrent.Executors
+
+/** A fixed demo scene (a left turn in 350 m), to check the watch link without a route. */
+object TestScene {
+    fun build(): Scene {
+        val pts = listOf(LatLng(-7.800, 110.360), LatLng(-7.805, 110.360), LatLng(-7.805, 110.365), LatLng(-7.810, 110.370))
+        val r = Route(pts, listOf(Step(555.0, "turn", "left", 0, "Jl. Contoh")), 600.0)
+        return SceneBuilder.nav(r, 200.0, r.bearingAt(200.0), r.steps[0], System.currentTimeMillis())
+    }
+}
+
+/** What the screen shows; updated by the service, read by MainActivity. */
+object NavState {
+    @Volatile var destination: Place? = null
+    @Volatile var simulate = false
+    @Volatile var running = false
+    @Volatile var status = "Siap"
+    @Volatile var link = "Jam: belum ada kiriman"
+    @Volatile var lastFix: LatLng? = null
+    var listener: (() -> Unit)? = null
+    private val main = Handler(Looper.getMainLooper())
+    fun changed() = main.post { listener?.invoke() }
+}
+
+/**
+ * Foreground service for one trip: GPS (or a simulated drive), the route, and a scene for the watch every ~2 s.
+ * Keeps running with the phone's screen off.
+ */
+class NavService : Service(), LocationListener {
+    private val main = Handler(Looper.getMainLooper())
+    private val io = Executors.newSingleThreadExecutor()
+    private lateinit var link: FitLink
+    private var wake: PowerManager.WakeLock? = null
+
+    private var route: Route? = null
+    private var s = 0.0                  // metres along the route
+    private var index = -1               // segment of the last fix
+    private var offRoute = 0
+    private var rerouting = false
+    private var lastReroute = 0L
+    private var seq = System.currentTimeMillis() / 1000
+    private var vibSeq = 0
+    private var warnedFor = -1.0         // startS of the step we last buzzed for (one buzz at 150 m)
+    private var lastScene = 0L
+    private var arrived = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        link = FitLink(this) { NavState.link = it; NavState.changed() }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        val dest = NavState.destination ?: run { stopSelf(); return START_NOT_STICKY }
+        startInForeground("Menghitung rute ke ${dest.name.take(40)}")
+        if (NavState.running) return START_NOT_STICKY
+        NavState.running = true
+        wake = (getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fit3companion:nav").apply { acquire(6 * 3600_000L) }
+        status("Menghitung rute...")
+        push(SceneBuilder.idle("Menghitung rute", dest.name.take(27)))
+        if (NavState.simulate) startSimulation(dest) else startGps()
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        NavState.running = false
+        main.removeCallbacksAndMessages(null)
+        try { (getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(this) } catch (_: Exception) {}
+        push(SceneBuilder.idle("Navigasi selesai", "Pilih tujuan baru di HP"))
+        main.postDelayed({ link.close() }, 4000)
+        io.shutdown()
+        wake?.let { if (it.isHeld) it.release() }
+        status("Berhenti")
+        super.onDestroy()
+    }
+
+    // ---- location ----
+
+    @SuppressLint("MissingPermission")
+    private fun startGps() {
+        val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        try {
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
+            lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { onLocationChanged(it) }
+        } catch (e: SecurityException) {
+            status("Izin lokasi belum diberikan"); stopSelf()
+        }
+    }
+
+    override fun onLocationChanged(loc: Location) {
+        val p = LatLng(loc.latitude, loc.longitude)
+        NavState.lastFix = p
+        val r = route
+        if (r == null) { if (!rerouting) fetchRoute(p); return }
+        val (along, off) = r.locate(p, index) ?: return
+        if (off > 45 && loc.accuracy < 35) {
+            offRoute++
+            if (offRoute >= 3 && System.currentTimeMillis() - lastReroute > 15000) { fetchRoute(p); return }
+        } else {
+            offRoute = 0
+            s = maxOf(s - 20, along) // never jump far back because of GPS noise
+            index = r.pointAt(s).second
+        }
+        onProgress()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+    override fun onProviderEnabled(provider: String) {}
+    override fun onProviderDisabled(provider: String) { status("GPS mati: nyalakan lokasi") }
+
+    private fun fetchRoute(from: LatLng) {
+        val dest = NavState.destination ?: return
+        rerouting = true
+        lastReroute = System.currentTimeMillis()
+        status(if (route == null) "Menghitung rute..." else "Menghitung ulang rute...")
+        io.execute {
+            try {
+                val r = Route.fetch(from, dest.pos)
+                main.post {
+                    route = r; s = 0.0; index = -1; offRoute = 0; rerouting = false; warnedFor = -1.0
+                    r.locate(from, -1)?.let { s = it.first; index = r.pointAt(s).second }
+                    status("Rute ${SceneBuilder.formatDistance(r.total)}, ${(r.durationS / 60).toInt()} menit")
+                    onProgress(force = true)
+                }
+            } catch (e: Exception) {
+                main.post { rerouting = false; status("Rute gagal: ${e.message}") }
+            }
+        }
+    }
+
+    // ---- simulated drive (testing at a desk): starts at the last GPS fix, 12 m/s along the route ----
+
+    private fun startSimulation(dest: Place) {
+        val start = NavState.lastFix ?: lastKnown() ?: LatLng(dest.pos.lat + 0.02, dest.pos.lng - 0.02)
+        rerouting = true
+        io.execute {
+            try {
+                val r = Route.fetch(start, dest.pos)
+                main.post {
+                    route = r; s = 0.0; index = 0; rerouting = false
+                    status("Simulasi: rute ${SceneBuilder.formatDistance(r.total)}")
+                    tickSimulation()
+                }
+            } catch (e: Exception) {
+                main.post { status("Rute gagal: ${e.message}") }
+            }
+        }
+    }
+
+    private fun tickSimulation() {
+        val r = route ?: return
+        if (!NavState.running) return
+        s = minOf(r.total, s + 12.0)
+        index = r.pointAt(s).second
+        NavState.lastFix = r.pointAt(s).first
+        onProgress()
+        if (!arrived) main.postDelayed({ tickSimulation() }, 1000)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun lastKnown(): LatLng? = try {
+        (getSystemService(Context.LOCATION_SERVICE) as LocationManager).getLastKnownLocation(LocationManager.GPS_PROVIDER)
+            ?.let { LatLng(it.latitude, it.longitude) }
+    } catch (_: SecurityException) { null }
+
+    // ---- scenes ----
+
+    private fun onProgress(force: Boolean = false) {
+        val r = route ?: return
+        val step = r.nextStep(s)
+        val dist = (step?.startS ?: r.total) - s
+        var buzz = 0
+        if (step != null && step.type != "arrive" && dist < 150 && warnedFor != step.startS) { warnedFor = step.startS; buzz = 1 }
+        if (!arrived && r.total - s < 25) { arrived = true; buzz = 4 }
+        val now = System.currentTimeMillis()
+        if (!force && buzz == 0 && now - lastScene < 2000) return
+        lastScene = now
+        val scene = if (arrived) SceneBuilder.idle("Tiba di tujuan", NavState.destination?.name?.take(27) ?: "")
+        else SceneBuilder.nav(r, s, r.bearingAt(s), step, now)
+        if (buzz != 0) { vibSeq = (vibSeq + 1) and 0xFF; scene.vibId = buzz }
+        scene.vibSeq = vibSeq
+        push(scene)
+        val text = if (arrived) "Tiba di tujuan" else "${step?.let { Maneuver.text(it) } ?: "Tujuan"} dalam ${SceneBuilder.formatDistance(dist)}"
+        status(text)
+        updateNotification(text)
+        if (arrived) main.postDelayed({ stopSelf() }, 15000)
+    }
+
+    private fun push(scene: Scene) {
+        seq++
+        link.send(Scene.path(seq), scene.encode(seq))
+    }
+
+    // ---- notification ----
+
+    private fun startInForeground(text: String) {
+        val n = notification(text)
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        else startForeground(NOTIF_ID, n)
+    }
+
+    private fun updateNotification(text: String) {
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, notification(text))
+    }
+
+    private fun notification(text: String): Notification {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Navigasi", NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val stop = PendingIntent.getService(this, 1, Intent(this, NavService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
+        return b.setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setContentTitle("Fit3 Companion")
+            .setContentText(text)
+            .setOngoing(true)
+            .setContentIntent(open)
+            .addAction(Notification.Action.Builder(null, "Berhenti", stop).build())
+            .build()
+    }
+
+    private fun status(text: String) { NavState.status = text; NavState.changed() }
+
+    companion object {
+        const val ACTION_STOP = "dev.fit3companion.STOP"
+        private const val CHANNEL = "nav"
+        private const val NOTIF_ID = 7
+    }
+}
