@@ -74,6 +74,9 @@ object Str {
     val approxWarn get() = t(
         "Approximate point: Google did not send coordinates and the place is not in OpenStreetMap, so this is its street or village; it can be off by up to a few km. For the exact point: tap here, long-press the place in Google Maps (Dropped pin) → Share → Fit3 Companion.",
         "Titik perkiraan: Google tidak mengirim koordinat dan tempat ini tidak ada di OpenStreetMap, jadi ini titik jalan/kelurahannya; bisa meleset sampai beberapa km. Untuk titik tepat: ketuk di sini, tekan lama tempatnya di Google Maps (Pin dijatuhkan) → Bagikan → Fit3 Companion.")
+    fun noExact(q: String) = t("\"$q\" is not in OpenStreetMap. Find it in Google Maps, then Share it here:",
+        "\"$q\" tidak ada di OpenStreetMap. Cari di Google Maps, lalu Bagikan ke sini:")
+    val similar get() = t("Similar, but not the same", "Mirip, tapi tidak persis")
     val recent get() = t("Recent", "Terakhir")
     val destTitle get() = t("Destination", "Tujuan")
     val noDest get() = t("Not set yet", "Belum dipilih")

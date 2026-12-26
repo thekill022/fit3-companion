@@ -218,8 +218,14 @@ class MainActivity : Activity() {
         val d = NavState.destination
         destName.text = d?.name ?: Str.noDest
         destName.setTextColor(if (d == null) MUTED else TEXT)
-        destAddr.text = d?.address.orEmpty()
-        destAddr.visibility = if (d?.address.isNullOrBlank()) View.GONE else View.VISIBLE
+        // the point itself, and how far it is from you: easy to compare with Google Maps before leaving
+        val where = d?.let { dd ->
+            String.format(java.util.Locale.US, "%.5f, %.5f", dd.pos.lat, dd.pos.lng) +
+                (near()?.let { "  ·  " + SceneBuilder.formatDistance(Geo.distance(it, dd.pos)) } ?: "")
+        }
+        destAddr.text = listOfNotNull(d?.address?.ifBlank { null }, where).joinToString("\n")
+        destAddr.maxLines = 3
+        destAddr.visibility = if (d == null) View.GONE else View.VISIBLE
         approx.visibility = if (d?.approx == true) View.VISIBLE else View.GONE
         simulate.isChecked = NavState.simulate
         startStop.text = if (NavState.running) Str.stop else Str.start
@@ -268,9 +274,29 @@ class MainActivity : Activity() {
             if (title == null) results.add(googleRow(), 8)
             return
         }
-        if (title != null) results.add(text(13f, MUTED).apply { text = title; setPadding(dp(4), 0, 0, 0) }, 14)
-        for (p in found) results.add(placeRow(p, near), 8)
-        if (title == null) results.add(googleRow(), 8)
+        if (title != null) {                                   // recent places: as they are
+            results.add(text(13f, MUTED).apply { text = title; setPadding(dp(4), 0, 0, 0) }, 14)
+            for (p in found) results.add(placeRow(p, near), 8)
+            return
+        }
+        // a search: places with every word typed first; look-alikes apart, far-away look-alikes not at all
+        val q = query.text.toString().trim()
+        val direct = q.contains("://") || Regex("""^-?[0-9.]+\s*,\s*-?[0-9.]+$""").matches(q)
+        val exact = if (direct) found else found.filter { Places.matchesAll(it, q) }
+        val similar = if (direct) emptyList() else found.filter { p ->
+            !Places.matchesAll(p, q) && (near == null || Geo.distance(near, p.pos) < 300_000)
+        }
+        if (exact.isEmpty()) {
+            results.add(text(14f, MUTED).apply { text = Str.noExact(q); setPadding(dp(4), dp(10), dp(4), 0) })
+            results.add(googleRow(), 8)
+        } else {
+            for (p in exact) results.add(placeRow(p, near), 8)
+            results.add(googleRow(), 8)
+        }
+        if (similar.isNotEmpty()) {
+            results.add(text(13f, MUTED).apply { text = Str.similar; setPadding(dp(4), 0, 0, 0) }, 16)
+            for (p in similar.take(4)) results.add(placeRow(p, near), 8)
+        }
     }
 
     /** OpenStreetMap does not know every building: let Google Maps find it, then Share it back here */

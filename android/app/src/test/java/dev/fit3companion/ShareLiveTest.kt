@@ -9,13 +9,14 @@ class ShareLiveTest {
     @Test fun share() {
         if (!live()) return
         Str.id = true
-        for (t in listOf("https://maps.app.goo.gl/fnUuPCiV7pzrP5Lf6", "https://maps.app.goo.gl/dNUUkvubzoXAyDiU9")) {
+        val shared = listOf(
+            "https://maps.app.goo.gl/fnUuPCiV7pzrP5Lf6",                    // Teknologi Informasi UMY: coordinates in the link
+            "https://maps.app.goo.gl/dNUUkvubzoXAyDiU9",                    // Sagan Heritage Hotel: no coordinates
+            "Buzzstop Coffee\nhttps://maps.app.goo.gl/1pAnjVKMDZRyNQNR8",   // coordinates; its place id points 7 km away
+        )
+        for (t in shared) {
             val p = try { Places.fromShared(t, null) } catch (e: Throwable) { "ERROR $e" }
-            println("LIVE  $t\n   -> $p")
-        }
-        for (q in listOf("Jl. Kartini, Terban", "Tamantirto, Kasihan")) {
-            val p = try { Places.search(q, null).firstOrNull() } catch (e: Throwable) { "ERROR $e" }
-            println("LIVE  search $q\n   -> $p")
+            println("LIVE  ${t.replace("\n", " | ")}\n   -> $p")
         }
     }
 }

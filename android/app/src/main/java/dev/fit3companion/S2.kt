@@ -5,8 +5,9 @@ import kotlin.math.hypot
 
 /**
  * Google Maps place ids look like "0x2e7a58349f9c6ce9:0x389570d853cce9aa": the first number is the S2 cell of the
- * place (S2 is the sphere grid Google uses), so it gives the place's position even when a shared link carries no
- * coordinates. Checked against links that do carry them: same point to 1e-7 degrees, or within ~40 m.
+ * place (S2 is the sphere grid Google uses) for most places, so it gives the position even when a shared link carries
+ * no coordinates. Checked against links that do carry them: mostly the same point (1e-7 degrees, or ~40 m), but one
+ * new place's id pointed 7 km away, so callers check it against the address (Places.fromText).
  * A port of the parts of the S2 geometry library (Apache-2.0) needed to turn a cell id into its centre.
  */
 object S2 {

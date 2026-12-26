@@ -132,9 +132,11 @@ https://maps.app.goo.gl/..."): follows the link and reads the
             val name = label?.substringBefore(",")?.trim()?.ifBlank { null } ?: latinName(nameOf(text)).ifBlank { Str.destination }
             val address = label?.substringAfter(",", "")?.trim().orEmpty()
             coords(finalUrl)?.let { return Place(name, it, address) }
-            // no coordinates in the address: the place id ("0x<S2 cell>:0x...") still says where the place is
-            S2.fromGoogle(finalUrl)?.let { return Place(name, it, address) }
-            if (label != null) fromText(label, near)?.let { return it }
+            // no coordinates in the address: the place id ("0x<S2 cell>:0x...") usually says where the place is,
+            // but not always (seen 7 km off for a new place), so it is checked against the address
+            val hint = S2.fromGoogle(finalUrl)
+            if (label != null) fromText(label, near, hint)?.let { return it }
+            if (hint != null) return Place(name, hint, address, approx = true)
         }
         val name = latinName(nameOf(text))
         if (name.isBlank()) return null
@@ -152,7 +154,7 @@ https://maps.app.goo.gl/..."): follows the link and reads the
      * name is searched near it. The exact place if it is in OpenStreetMap within 2 km, else the address point,
      * marked as approximate.
      */
-    fun fromText(label: String, near: LatLng?): Place? {
+    fun fromText(label: String, near: LatLng?, hint: LatLng? = null): Place? {
         val parts = label.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.isEmpty()) return null
         val name = parts[0]
@@ -166,6 +168,9 @@ https://maps.app.goo.gl/..."): follows the link and reads the
             anchor = try { search(q, near).firstOrNull() } catch (_: IOException) { null }
             if (anchor != null) break
         }
+        // the place id's point, if it agrees with the address (within 2 km of its street or village)
+        if (hint != null && anchor != null && Geo.distance(hint, anchor.pos) < 2000) return Place(name, hint, addr.joinToString(", "))
+        if (hint != null && anchor == null && addr.isEmpty()) return Place(name, hint, "", approx = true)
         val around = anchor?.pos ?: near
         val named = try { search(name, around) } catch (_: IOException) { emptyList() }
             .firstOrNull { p -> matchesAll(p, name) && (anchor == null || Geo.distance(p.pos, anchor.pos) < 2000) }
