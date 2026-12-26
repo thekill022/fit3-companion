@@ -69,6 +69,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = BG
         window.navigationBarColor = BG
+        GoogleGeocode.install(this)
         buildUi()
         askPermissions()
         handleShare(intent)

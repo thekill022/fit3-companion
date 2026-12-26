@@ -161,8 +161,8 @@ class NavService : Service(), LocationListener {
             fix = p
             if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f) gpsHeading = loc.bearing.toDouble()
             if (trail.isEmpty() || Geo.distance(trail.last(), p) > 5) { trail.add(p); if (trail.size > 300) trail.removeAt(0) }
-            if (NavState.destination == null) { onGoogle(); return }
-            // a destination picked in the app: our own route is drawn on the map, Google gives the directions
+            if (!ownRoute()) { onGoogle(); return }
+            // a destination with a known point: our own route is drawn on the map, Google gives the directions
         }
         NavState.lastFix = p
         val r = route
@@ -251,6 +251,13 @@ class NavService : Service(), LocationListener {
     private var gArrived = false
     private var gSeen = false
 
+    /**
+     * Draw our own route line only when we know the place's real point. A place shared without coordinates that
+     * Google's geocoder could not place either is only approximate: a line to it would be a made-up route, so Google
+     * finds the place itself and the watch shows its directions with your trail.
+     */
+    private fun ownRoute() = NavState.destination?.approx == false
+
     private fun startGoogle() {
         startInForeground(Str.googleWaiting)
         if (NavState.running) return
@@ -268,7 +275,7 @@ class NavService : Service(), LocationListener {
 
     private fun onGoogle(force: Boolean = false) {
         if (!googleMode || !NavState.running) return
-        if (NavState.destination != null) {
+        if (ownRoute()) {
             if (route != null) onProgress(force = true)
             return
         }

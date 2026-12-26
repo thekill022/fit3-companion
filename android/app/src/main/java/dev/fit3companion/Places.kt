@@ -117,12 +117,15 @@ object Places {
         }
     }
 
+    /** Google's geocoder on the phone (GoogleGeocode.kt), set by the app; null in unit tests */
+    @Volatile var googleGeocoder: ((String, LatLng?) -> LatLng?)? = null
+
     /**
-     * Text shared by Google Maps ("Pantai Parangtritis
-https://maps.app.goo.gl/..."): follows the link and reads the
+     * Text shared by Google Maps ("Pantai Parangtritis" + a maps.app.goo.gl link): follows the link and reads the
      * coordinates in the final address. Links shared from the Google Maps app often lead to an address with no
-     * coordinates, only "/maps/place/<name>, <street>, ...>/data=...!1s0x<cell>:0x...": then the place id gives the
-     * position (S2.kt). Only without a place id is the place guessed from the address text.
+     * coordinates, only "/maps/place/<name>, <street>, ...>/data=...!1s0x<cell>:0x...": then Google's geocoder on the
+     * phone is asked for the place by its name and address. Without it, the place id (S2.kt) or the address text
+     * give an approximate point.
      */
     @Throws(IOException::class)
     fun fromShared(text: String, near: LatLng?): Place? {
@@ -135,6 +138,9 @@ https://maps.app.goo.gl/..."): follows the link and reads the
             val name = label?.substringBefore(",")?.trim()?.ifBlank { null } ?: latinName(nameOf(text)).ifBlank { Str.destination }
             val address = label?.substringAfter(",", "")?.trim().orEmpty()
             coords(finalUrl)?.let { return Place(name, it, address) }   // Google's own coordinates: exact
+            // no coordinates in the link: ask Google's geocoder (on the phone) for the place by its name and address
+            if (raw.isNotBlank()) googleGeocoder?.let { geo -> try { geo(raw, near) } catch (_: Exception) { null } }
+                ?.let { return Place(name, it, address, query = raw) }
             // no coordinates in the address: the place id ("0x<S2 cell>:0x...") usually says where the place is,
             // but not always (seen 7 km off for a new place), so it is checked against the address
             val hint = S2.fromGoogle(finalUrl)
