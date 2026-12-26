@@ -47,6 +47,7 @@ class MainActivity : Activity() {
     private lateinit var results: LinearLayout
     private lateinit var simulate: Switch
     private lateinit var startStop: TextView
+    private lateinit var battery: TextView
 
     // ---- palette (matches the watch screens and the README banner)
     private val BG = Color.rgb(13, 16, 18)
@@ -76,6 +77,7 @@ class MainActivity : Activity() {
         super.onResume()
         NavState.listener = { refresh() }
         refresh()
+        refreshBatteryWarning()
         if (query.text.isEmpty()) showRecent()
     }
 
@@ -132,6 +134,12 @@ class MainActivity : Activity() {
         linkText = text(13f, MUTED).apply { setPadding(dp(8), 0, 0, 0) }
         chip.addView(linkText)
         col.add(chip, 14, LinearLayout.LayoutParams.WRAP_CONTENT)
+        battery = text(14f, Color.WHITE).apply {
+            text = Str.batteryWarn; background = pressable(Color.rgb(150, 70, 20), 16)
+            setPadding(dp(16), dp(12), dp(16), dp(12)); isClickable = true
+            setOnClickListener { askBatteryExemption() }
+        }
+        col.add(battery, 14)
 
         // destination card with the big start button
         val dest = card()
@@ -297,6 +305,7 @@ class MainActivity : Activity() {
         if (!NavState.simulate && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             askPermissions(); return
         }
+        askBatteryExemption()
         val i = Intent(this, NavService::class.java)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
     }
@@ -327,6 +336,24 @@ class MainActivity : Activity() {
         (lm.getLastKnownLocation(LocationManager.GPS_PROVIDER) ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER))
             ?.let { LatLng(it.latitude, it.longitude) }
     } catch (_: SecurityException) { null }
+
+    /** Samsung and others freeze apps with the screen off unless they are exempt from battery optimisation */
+    @SuppressLint("BatteryLife")
+    private fun askBatteryExemption() {
+        val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                .setData(android.net.Uri.parse("package:$packageName")))
+        } catch (_: Exception) {
+            try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
+        }
+    }
+
+    private fun refreshBatteryWarning() {
+        val pm = getSystemService(POWER_SERVICE) as android.os.PowerManager
+        battery.visibility = if (pm.isIgnoringBatteryOptimizations(packageName)) View.GONE else View.VISIBLE
+    }
 
     private fun askPermissions() {
         val want = ArrayList<String>()

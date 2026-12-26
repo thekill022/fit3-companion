@@ -77,6 +77,9 @@ object Str {
     val footer get() = t(
         "The watch needs fit3-toolkit's Application Hub. Open \"Companion\" on the watch. The phone can stay in your pocket: GPS and Bluetooth keep running with the screen off.",
         "Jam harus memakai Application Hub dari fit3-toolkit. Buka \"Companion\" di jam. HP boleh di kantong: GPS dan Bluetooth tetap jalan saat layar mati.")
+    val batteryWarn get() = t(
+        "Battery saver can pause navigation with the screen off. Tap to allow Fit3 Companion to run, and remove it from Samsung's Sleeping apps.",
+        "Penghemat baterai bisa menghentikan navigasi saat layar mati. Ketuk untuk mengizinkan, dan keluarkan Fit3 Companion dari Aplikasi tidur di Samsung.")
     val notifChannel get() = t("Navigation", "Navigasi")
     val yourLocation get() = t("Coordinates", "Koordinat")
 }

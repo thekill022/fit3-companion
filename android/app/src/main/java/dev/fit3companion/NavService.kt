@@ -82,7 +82,7 @@ class NavService : Service(), LocationListener {
 
     override fun onCreate() {
         super.onCreate()
-        link = FitLink(this) { NavState.link = it; NavState.changed() }
+        link = FitLink(this) { NavState.link = it; NavState.changed(); main.post { if (NavState.running && lastText.isNotEmpty()) updateNotification(lastText) } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -239,7 +239,10 @@ class NavService : Service(), LocationListener {
         else startForeground(NOTIF_ID, n)
     }
 
+    private var lastText = ""
+
     private fun updateNotification(text: String) {
+        lastText = text
         (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIF_ID, notification(text))
     }
 
@@ -252,6 +255,8 @@ class NavService : Service(), LocationListener {
         return b.setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentTitle("Fit3 Companion")
             .setContentText(text)
+            .setSubText(NavState.link)            // "Watch: sent 12:34:56": on the lock screen, shows it keeps going
+            .setOnlyAlertOnce(true)
             .setOngoing(true)
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, Str.stop, stop).build())
