@@ -79,7 +79,7 @@ object SceneBuilder {
         }
         sc.labels.add(Scene.Label(88, 12, 160, 4, Scene.ALIGN_LEFT, WHITE, formatDistance(dist)))
         val road = when {
-            step == null || step.type == "arrive" -> "Tujuan"
+            step == null || step.type == "arrive" -> Str.destination
             step.name.isNotBlank() -> step.name
             else -> Maneuver.text(step)
         }
@@ -96,7 +96,7 @@ object SceneBuilder {
     fun formatDistance(m: Double): String = when {
         m < 0 -> "0 m"
         m < 1000 -> "${((m / 10).roundToInt() * 10)} m"
-        m < 10000 -> String.format(Locale("in", "ID"), "%.1f km", m / 1000)
+        m < 10000 -> String.format(if (Str.id) Locale("in", "ID") else Locale.US, "%.1f km", m / 1000)
         else -> "${(m / 1000).roundToInt()} km"
     }
 

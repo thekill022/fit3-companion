@@ -45,7 +45,7 @@ lines = [o for o in objs if e.u32(o) == LINE_CLASS]
 labels = [o for o in objs if e.u32(o) == LABEL_CLASS]
 visible = lambda os_: [o for o in os_ if not r.hidden(o)]
 ok("pool: 12 boxes, 24 lines, 8 + 3 labels", len(objs) == 12 + 24 + 11 and len(lines) == 24 and len(labels) == 11, (len(objs), len(lines), len(labels)))
-ok("without a scene it shows the waiting text only", [r.text(l) for l in visible(labels)] == ["Fit3 Companion", "Buka app di HP lalu pilih tujuan"], [r.text(l) for l in visible(labels)])
+ok("without a scene it shows the waiting text only", [r.text(l) for l in visible(labels)] == ["Fit3 Companion", "Open the phone app and pick a place"], [r.text(l) for l in visible(labels)])
 
 W = 0xFFFF
 BLUE = scene.rgb565(33, 150, 243)
@@ -88,7 +88,7 @@ ok("an older scene is not shown again", len(visible(lines)) == 1)
 
 r.tick += 21000
 r.timer_cb()
-ok("no new scene for 21 s: 'Menunggu HP...' appears", "Menunggu HP..." in [r.text(l) for l in visible(labels)], [r.text(l) for l in visible(labels)])
+ok("no new scene for 21 s: the waiting-for-phone text appears", "Waiting for phone..." in [r.text(l) for l in visible(labels)], [r.text(l) for l in visible(labels)])
 ok("... and the screen may sleep again", e.u8(WM + 0xe7) == 0, e.u8(WM + 0xe7))
 
 big = scene.encode(3, rects=[(0, i * 10, 256, 10, W, 0) for i in range(12)],
@@ -112,7 +112,7 @@ for extra in sys.argv[3:]:
     r.tick += 400
     r.timer_cb()
     want = sum(1 for n in npts_per if n >= 2)
-    ok("%s: %d lines and %d labels shown" % (os.path.basename(extra), want, nt), len(visible(lines)) == want and len([o for o in visible(labels) if r.text(o) not in ("Menunggu HP...",)]) == nt, (len(visible(lines)), [r.text(o) for o in visible(labels)]))
+    ok("%s: %d lines and %d labels shown" % (os.path.basename(extra), want, nt), len(visible(lines)) == want and len([o for o in visible(labels) if r.text(o) not in ("Menunggu HP...", "Waiting for phone...")]) == nt, (len(visible(lines)), [r.text(o) for o in visible(labels)]))
 
 r.freed.clear()
 ok("a scene without KEEP_AWAKE (idle screen) lets the screen sleep", e.u8(WM + 0xe7) == (0 if len(sys.argv) > 3 else 1), e.u8(WM + 0xe7))

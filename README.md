@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="Fit3 Companion: navigasi peta rute ala Garmin di Galaxy Fit3" width="100%">
+  <img src="docs/images/banner.png" alt="Fit3 Companion: turn-by-turn route map on the Galaxy Fit3" width="100%">
 </p>
 
 <p align="center">
@@ -12,89 +12,106 @@
 </p>
 
 <p align="center">
-  <b>HP yang menghitung, jam yang menggambar.</b><br>
-  Peta rute heading-up, panah belokan, dan getar di pergelangan tangan, tanpa screen sharing,<br>
-  jadi <b>tetap jalan walau layar HP mati</b> di kantong.
+  <b>The phone plans, the watch draws.</b><br>
+  A heading-up route map, turn arrows and a buzz on your wrist, with no screen mirroring,<br>
+  so it <b>keeps working with the phone locked in your pocket</b>.
 </p>
 
 <p align="center">
-  <a href="#pasang">Pasang</a> ·
-  <a href="#pakai">Pakai</a> ·
-  <a href="#cara-kerja">Cara kerja</a> ·
-  <a href="#build-sendiri">Build sendiri</a>
+  <a href="#install">Install</a> ·
+  <a href="#use">Use</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#build-from-source">Build</a> ·
+  <a href="README.id.md">Bahasa Indonesia</a>
 </p>
 
 ---
 
 <p align="center">
-  <img src="docs/images/screens.png" alt="Tampilan di jam: belokan 600 m lagi, mendekati belokan, setelah belok, hampir sampai, menghitung rute" width="100%">
-  <br><sub>Digambar dari scene asli yang dikirim app Android (<code>tools/make_banner.py</code>); font di jam adalah Roboto.</sub>
+  <img src="docs/images/screens.png" alt="Watch screens: turn in 600 m, close to the turn, after the turn, almost there, finding the route" width="100%">
+  <br><sub>Drawn from real scenes sent by the Android app (<code>tools/make_banner.py</code>); the watch uses Roboto.</sub>
 </p>
 
-## Fitur
+## Features
 
 | | |
 |---|---|
-| 🗺️ **Peta heading-up** | Rute di depan (biru), yang sudah dilewati (abu-abu), belokan berikutnya (putih), tujuan (merah), posisimu (chevron kuning). Zoom otomatis mendekati belokan. |
-| ↪️ **Panah dan jarak** | Banner berisi panah belokan, jarak, dan nama jalan berikutnya. |
-| 📳 **Getar** | 150 m sebelum belok, dan saat tiba. |
-| 🔋 **Ringan** | Sekitar 1 KB setiap 2 detik lewat Bluetooth; layar HP boleh mati. |
-| 📍 **Tujuan mudah** | Cari tempat di app, atau dari Google Maps: **Bagikan → Fit3 Companion**. |
-| 🧪 **Bisa dites di meja** | Tombol kirim tes, dan simulasi perjalanan tanpa GPS. |
+| 🗺️ **Heading-up map** | Route ahead (blue), route behind (grey), next turn (white), destination (red), you (yellow chevron). Zooms in as a turn gets close. |
+| ↪️ **Arrow and distance** | The banner shows the next manoeuvre, the distance to it and the road name. |
+| 📳 **Buzz** | 150 m before a turn, and on arrival. |
+| 🔋 **Light** | About 1 KB every 2 s over Bluetooth; the phone screen can stay off. |
+| 🔎 **Search that forgives typos** | Two OpenStreetMap search engines at once ([Photon](https://photon.komoot.io) + [Nominatim](https://nominatim.org)), nearby places first, anywhere in the world. Paste coordinates or a link too. |
+| 📍 **Share from Google Maps** | Open a place → **Share → Fit3 Companion**. Recent places are one tap away. |
+| 🌐 **English and Indonesian** | Follows the phone's language, on the phone and on the watch. |
+| 🧪 **Test at your desk** | A test screen button and a simulated drive without GPS. |
 
-> **Tidak resmi dan eksperimental.** Tidak berafiliasi dengan Samsung atau Google. Butuh firmware jam yang dimodifikasi lewat [fit3-toolkit](https://github.com/yksen/fit3-toolkit). Flash firmware bisa membuat jam tidak bisa dipakai: baca dokumentasi fit3-toolkit dan simpan firmware stock-nya.
+> **Unofficial and experimental.** Not affiliated with Samsung or Google. It needs watch firmware modified with [fit3-toolkit](https://github.com/yksen/fit3-toolkit). Flashing firmware can leave a watch unusable: read fit3-toolkit's documentation and keep a copy of your stock firmware. Watch the road, not your wrist.
 
-## Yang dibutuhkan
+## Requirements
 
-- Galaxy Fit3 (SM-R390) dengan firmware **R390XXU0AZA3** dan **Application Hub** dari [fit3-toolkit](https://github.com/yksen/fit3-toolkit), dengan patch Bluetooth (bawaan paket default fit3-toolkit)
-- HP Android 8 atau lebih baru, dengan jam sudah di-pair
-- Internet di HP (untuk rute dan pencarian tempat)
+- Galaxy Fit3 (SM-R390) on firmware **R390XXU0AZA3**, with fit3-toolkit's **Application Hub** and its Bluetooth patches (both in fit3-toolkit's default package)
+- An Android 8+ phone, paired with the watch
+- Mobile data on the phone (for routes and search)
 
-## Pasang
+## Install
 
-Unduh dari tab **Actions**, pilih build terakhir yang hijau, lalu bagian **Artifacts**:
+Download from the **Actions** tab: open the latest green build, then **Artifacts**:
 
-- `companion-f3x`: app jam. Pasang lewat tab *Apps* di app fit3-toolkit, atau dari PC:
-  `python -I src/device/f3x_install.py --addr <alamat-jam> install companion.f3x`
-- `fit3-companion-apk`: app Android. APK ini ditandatangani dengan debug key publik (`android/debug.keystore`), jadi versi baru bisa langsung dipasang di atas versi lama.
+- `companion-f3x`: the watch app. Install it from the *Apps* tab of the fit3-toolkit Android app, or from a PC:
+  `python -I src/device/f3x_install.py --addr <watch-address> install companion.f3x`
+- `fit3-companion-apk`: the Android app. It is signed with a public debug key (`android/debug.keystore`), so a new build installs over an old one.
 
-## Pakai
+On the phone, set **Settings → Apps → Fit3 Companion → Battery → Unrestricted**, so Android does not pause it in your pocket.
 
-1. Di jam, buka **Application Hub → Companion**.
-2. Di HP, buka **Fit3 Companion**, lalu cari tujuan, atau dari Google Maps pilih tempat → **Bagikan** → Fit3 Companion.
-3. Tekan **Mulai navigasi**. HP boleh dikantongi dengan layar mati.
+## Use
 
-**Kirim tes ke jam** mengirim satu layar contoh, untuk mengecek koneksi. **Simulasi perjalanan** menjalankan rute di 12 m/s tanpa GPS, untuk mencoba di meja.
+1. On the watch, open **Application Hub → Companion**.
+2. On the phone, open **Fit3 Companion** and search for a place, or in Google Maps open a place → **Share** → Fit3 Companion.
+3. Tap **Start navigation** and put the phone away.
 
-## Cara kerja
+**Send a test screen** checks the link with one example screen. **Simulate the drive** runs the route at 12 m/s without GPS.
+
+## How it works
 
 ```
-HP (Android)                                              Jam (Application Hub)
-GPS ─┐                                                    companion.f3x
-     ├─ cocokkan ke rute ─ susun layar ─ Bluetooth ─────▶ baca /user/cnsc0.dat | cnsc1.dat
-OSRM ┘  (OpenStreetMap)    (SceneBuilder)  (RFCOMM ch.29)  gambar kotak, garis, teks (LVGL)
+Phone (Android)                                             Watch (Application Hub)
+GPS ──┐                                                     companion.f3x
+      ├─ match to route ─ lay out screen ─ Bluetooth ─────▶ read /user/cnsc0.dat | cnsc1.dat
+OSRM ─┘  (OpenStreetMap)   (SceneBuilder)  (RFCOMM ch. 29)  draw boxes, lines, text (LVGL)
 ```
 
-App jam hanya menggambar **scene**: daftar kotak, polyline, dan label dalam piksel layar (256 × 402). Formatnya ada di [`watch/cn_scene.h`](watch/cn_scene.h). Dua file dipakai bergantian dengan nomor urut dan CRC-32, jadi file yang setengah tertulis tidak pernah ditampilkan. File ditulis lewat layanan file Bluetooth jam (protokol di [docs/protocol.md fit3-toolkit](https://github.com/yksen/fit3-toolkit/blob/master/docs/protocol.md)).
+The watch app only draws a **scene**: a list of boxes, polylines and labels in screen pixels (256 × 402), format in [`watch/cn_scene.h`](watch/cn_scene.h). Two files alternate, each with a sequence number and a CRC-32, so a half-written file is never shown. They are written through the watch's Bluetooth file service ([protocol in fit3-toolkit](https://github.com/yksen/fit3-toolkit/blob/master/docs/protocol.md)). While fresh scenes arrive the watch keeps its screen on; the phone resends the last scene every 4 s so a quiet moment (a red light, no GPS indoors) does not look like a lost phone.
 
-Rute diambil dari server publik [OSRM](https://project-osrm.org/) (profil mobil, data © kontributor OpenStreetMap), dan pencarian tempat dari [Nominatim](https://nominatim.org/). Garis rutenya bisa sedikit berbeda dari Google Maps.
+## Privacy
 
-## Build sendiri
+There is no account, no analytics and no server of this project. The phone talks to:
+
+- the watch, over Bluetooth;
+- the public [OSRM](https://project-osrm.org/) demo server, with your position and destination, to get the route (car profile);
+- [Photon](https://photon.komoot.io) and [Nominatim](https://nominatim.org), with what you type and your rough position, to search.
+
+Recent places stay on the phone. Map data © OpenStreetMap contributors. The public servers have fair-use limits; please do not script them.
+
+## Build from source
 
 ```sh
-# app Android (JDK 17+, Android SDK)
+# Android app (JDK 17+, Android SDK)
 cd android && ./gradlew assembleDebug testDebugUnitTest
 
-# app jam (arm-none-eabi-gcc, Python 3 + numpy + Pillow, clone fit3-toolkit)
+# watch app (arm-none-eabi-gcc, Python 3 + numpy + Pillow, a clone of fit3-toolkit)
 python -I <fit3-toolkit>/src/f3x/build_f3x.py watch/companion.c build/companion.f3x --name Companion --icon watch/icon.png
 ```
 
-Tes tanpa jam:
+Testing without a watch:
 
-- `tools/emu_test.py` menjalankan app jam di emulator firmware fit3-toolkit (kode firmware asli R390XXU0AZA3): membuka app dari Hub, memberi scene, lalu mengecek objek LVGL yang dibuat. Butuh `main-hubtest.bin` dari firmware stock milikmu sendiri (cara buat ada di kepala file).
-- `tools/render_scene.py` menggambar file scene ke PNG. `SceneTest` di app Android menulis contoh scene ke `android/app/build/scenes/`.
-- `tools/probe_line.py` mengecek alamat fungsi `lv_line` di firmware (lihat `watch/cn_lvgl.h`).
+- `tools/emu_test.py` runs the watch app in fit3-toolkit's firmware emulator (the real R390XXU0AZA3 code): opens it from the Hub, feeds scenes and checks the LVGL objects and the screen-on flag. It needs `main-hubtest.bin` built from your own stock firmware (see the top of the file).
+- `tools/render_scene.py` draws a scene file to PNG. The Android `SceneTest` writes example scenes to `android/app/build/scenes/`.
+- `tools/probe_line.py` checks the firmware's `lv_line` functions (see `watch/cn_lvgl.h`).
 
-## Lisensi dan kredit
+## Contributing
 
-Apache-2.0. Dibangun di atas [fit3-toolkit](https://github.com/yksen/fit3-toolkit) (Apache-2.0): format `.f3x`, Application Hub, `ui.h`, emulator, dan protokol file Bluetooth. Alamat fungsi `lv_line` pertama kali terlihat di [FitNav](https://github.com/StevenSteel7/FitNav), lalu dicek ulang di emulator; kode FitNav tidak dipakai. Tidak ada firmware, font, atau gambar milik Samsung di repo ini.
+Issues and pull requests are welcome, in English or Indonesian. See [CONTRIBUTING.md](CONTRIBUTING.md). Never attach firmware dumps, and blank out your watch's Bluetooth address in logs.
+
+## License and credits
+
+Apache-2.0. Built on [fit3-toolkit](https://github.com/yksen/fit3-toolkit) (Apache-2.0): the `.f3x` format, Application Hub, `ui.h`, the emulator and the Bluetooth file protocol. The `lv_line` addresses were first seen in [FitNav](https://github.com/StevenSteel7/FitNav) and checked again in the emulator; no FitNav code is used. This repository contains no Samsung firmware, fonts or images.

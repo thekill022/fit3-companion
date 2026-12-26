@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_scene  # noqa: E402
 
-SC = sys.argv[1]
+SC = sys.argv[1] if __name__ == "__main__" else None   # make_story.py sets it
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "images")
 os.makedirs(OUT, exist_ok=True)
 
@@ -82,44 +82,49 @@ def pill(d, x, y, text, fg=(220, 240, 236), bg=(31, 160, 146, 60)):
     return x + w + 32 + 12
 
 
-# ---- banner 1600 x 640 ----
-W, H = 1600, 640
-ban = gradient(W, H)
-d = ImageDraw.Draw(ban, "RGBA")
-# faint route lines in the background
-for k in range(5):
-    pts = [(1000 + k * 110 + 60 * math.sin(t / 3 + k), t * 40 - 60) for t in range(20)]
-    d.line(pts, fill=(31, 160, 146, 22), width=6)
-d.ellipse((1050, -260, 1750, 440), fill=(31, 160, 146, 26))
+def main():
+    # ---- banner 1600 x 640 ----
+    W, H = 1600, 640
+    ban = gradient(W, H)
+    d = ImageDraw.Draw(ban, "RGBA")
+    # faint route lines in the background
+    for k in range(5):
+        pts = [(1000 + k * 110 + 60 * math.sin(t / 3 + k), t * 40 - 60) for t in range(20)]
+        d.line(pts, fill=(31, 160, 146, 22), width=6)
+    d.ellipse((1050, -260, 1750, 440), fill=(31, 160, 146, 26))
 
-icon = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "watch", "icon.png")).convert("RGBA").resize((96, 96), Image.LANCZOS)
-ban.paste(icon, (96, 118), icon)
-d.text((210, 112), "Fit3 Companion", font=BOLD(84), fill=(245, 248, 250))
-d.text((98, 250), "Navigasi peta rute ala Garmin di Galaxy Fit3.", font=REG(36), fill=(200, 214, 220))
-d.text((98, 300), "HP menghitung, jam menggambar. Tetap jalan saat layar HP mati.", font=REG(30), fill=(150, 168, 176))
-x = 98
-for t in ("Heading-up map", "OpenStreetMap + OSRM", "~1 KB / 2 s", "Open source"):
-    x = pill(d, x, 380, t)
-d.text((98, 470), "Galaxy Fit3 SM-R390  ·  fit3-toolkit Application Hub  ·  Android 8+", font=REG(24), fill=(120, 140, 148))
+    icon = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "watch", "icon.png")).convert("RGBA").resize((96, 96), Image.LANCZOS)
+    ban.paste(icon, (96, 118), icon)
+    d.text((210, 112), "Fit3 Companion", font=BOLD(84), fill=(245, 248, 250))
+    d.text((98, 250), "Turn-by-turn route map on the Galaxy Fit3.", font=REG(36), fill=(200, 214, 220))
+    d.text((98, 300), "Phone in your pocket, route on your wrist.", font=REG(30), fill=(150, 168, 176))
+    x = 98
+    for t in ("Heading-up map", "OpenStreetMap + OSRM", "~1 KB / 2 s", "Open source"):
+        x = pill(d, x, 380, t)
+    d.text((98, 470), "Galaxy Fit3 SM-R390  ·  fit3-toolkit Application Hub  ·  Android 8+", font=REG(24), fill=(120, 140, 148))
 
-left = watch(screen("after-left"), 0.86)
-mid = watch(screen("near-left"), 0.98)
-shadowed(ban, left, (1060, 70))
-shadowed(ban, mid, (1250, 18))
-ban.save(os.path.join(OUT, "banner.png"), optimize=True)
+    left = watch(screen("after-left"), 0.86)
+    mid = watch(screen("near-left"), 0.98)
+    shadowed(ban, left, (1060, 70))
+    shadowed(ban, mid, (1250, 18))
+    ban.save(os.path.join(OUT, "banner.png"), optimize=True)
 
-# ---- screens strip ----
-names = [("start", "Belokan 600 m lagi"), ("near-left", "Mendekati belokan"), ("after-left", "Setelah belok"),
-         ("near-end", "Hampir sampai"), ("idle", "Menghitung rute")]
-cards = [watch(screen(n), 0.8) for n, _ in names]
-cw = cards[0].width
-SW, SH = len(cards) * (cw + 30) + 60, cards[0].height + 110
-strip = gradient(SW, SH)
-ds = ImageDraw.Draw(strip, "RGBA")
-for i, (c, (_, cap)) in enumerate(zip(cards, names)):
-    x = 45 + i * (cw + 30)
-    shadowed(strip, c, (x, 20), blur=12, off=(0, 10))
-    f = SEMI(26)
-    ds.text((x + (cw - ds.textlength(cap, font=f)) / 2, c.height + 40), cap, font=f, fill=(210, 224, 228))
-strip.save(os.path.join(OUT, "screens.png"), optimize=True)
-print("wrote", os.path.normpath(os.path.join(OUT, "banner.png")), "and screens.png")
+    # ---- screens strip ----
+    names = [("start", "Turn in 600 m"), ("near-left", "Close to the turn"), ("after-left", "After the turn"),
+             ("near-end", "Almost there"), ("idle", "Finding the route")]
+    cards = [watch(screen(n), 0.8) for n, _ in names]
+    cw = cards[0].width
+    SW, SH = len(cards) * (cw + 30) + 60, cards[0].height + 110
+    strip = gradient(SW, SH)
+    ds = ImageDraw.Draw(strip, "RGBA")
+    for i, (c, (_, cap)) in enumerate(zip(cards, names)):
+        x = 45 + i * (cw + 30)
+        shadowed(strip, c, (x, 20), blur=12, off=(0, 10))
+        f = SEMI(26)
+        ds.text((x + (cw - ds.textlength(cap, font=f)) / 2, c.height + 40), cap, font=f, fill=(210, 224, 228))
+    strip.save(os.path.join(OUT, "screens.png"), optimize=True)
+    print("wrote", os.path.normpath(os.path.join(OUT, "banner.png")), "and screens.png")
+
+
+if __name__ == "__main__":
+    main()

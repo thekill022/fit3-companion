@@ -24,16 +24,21 @@ class SceneTest {
         return Route(pts, steps, 240.0)
     }
 
+    /** build/scenes: English (README pictures, emulator test); build/scenes-id: Indonesian (promo pictures) */
     @Test fun scenes() {
-        val out = File("build/scenes").apply { mkdirs() }
-        val r = route()
-        for ((name, s) in listOf("start" to 0.0, "near-left" to r.steps[1].startS - 90, "after-left" to r.steps[1].startS + 40, "near-end" to r.total - 120)) {
-            val sc = SceneBuilder.nav(r, s, r.bearingAt(s), r.nextStep(s), 1_700_000_000_000L)
-            val bytes = sc.encode(1)
-            assertTrue("$name: ${sc.lines.size} lines, ${sc.pointCount()} points", sc.lines.size <= 24 && sc.pointCount() <= 400 && sc.labels.size <= 8)
-            File(out, "$name.dat").writeBytes(bytes)
+        for ((dir, indonesian) in listOf("build/scenes" to false, "build/scenes-id" to true)) {
+            Str.id = indonesian
+            val out = File(dir).apply { mkdirs() }
+            val r = route()
+            for ((name, s) in listOf("start" to 0.0, "near-left" to r.steps[1].startS - 90, "after-left" to r.steps[1].startS + 40, "near-end" to r.total - 120)) {
+                val sc = SceneBuilder.nav(r, s, r.bearingAt(s), r.nextStep(s), 1_700_000_000_000L)
+                val bytes = sc.encode(1)
+                assertTrue("$name: ${sc.lines.size} lines, ${sc.pointCount()} points", sc.lines.size <= 24 && sc.pointCount() <= 400 && sc.labels.size <= 8)
+                File(out, "$name.dat").writeBytes(bytes)
+            }
+            File(out, "test.dat").writeBytes(TestScene.build().encode(1))
+            File(out, "idle.dat").writeBytes(SceneBuilder.idle(Str.routing, "Pantai Parangtritis").encode(1))
         }
-        File(out, "test.dat").writeBytes(TestScene.build().encode(1))
-        File(out, "idle.dat").writeBytes(SceneBuilder.idle("Menghitung rute", "Pantai Parangtritis").encode(1))
+        Str.id = false
     }
 }

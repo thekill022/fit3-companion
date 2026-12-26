@@ -11,8 +11,8 @@ android {
         applicationId = "dev.fit3companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // A fixed, public debug key: every build (local or GitHub Actions) has the same signature, so a new

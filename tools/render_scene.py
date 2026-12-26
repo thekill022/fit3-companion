@@ -40,15 +40,16 @@ def parse(b):
 def draw(b):
     rects, lines, pts, labels = parse(b)
     img = Image.new("RGB", (256, 402), (0, 0, 0)); d = ImageDraw.Draw(img)
-    for x, y, w, h, col, rad, _ in rects:
-        d.rounded_rectangle((x, y, x + w - 1, y + h - 1), radius=rad, fill=c565(col))
+    def boxes(rs):
+        for x, y, w, h, col, rad, _ in rs:
+            if w > 0 and h > 0:
+                d.rounded_rectangle((x, y, x + w - 1, y + h - 1), radius=min(rad, (min(w, h) - 1) // 2), fill=c565(col))
+    boxes(rects[:4])                      # boxes 0..3 under the lines, like the watch
     k = 0
     for col, width, n in lines:
         p = pts[k:k + n]; k += n
-        d.line(p, fill=c565(col), width=width, joint="curve")
-        r = width / 2
-        for x, y in (p[0], p[-1]):
-            d.ellipse((x - r, y - r, x + r, y + r), fill=c565(col))
+        d.line(p, fill=c565(col), width=width, joint="curve")   # flat ends, like the watch
+    boxes(rects[4:])
     for x, y, w, f, al, col, txt in labels:
         fn = font(SIZES[f] if f < len(SIZES) else 24)
         tw = d.textlength(txt, font=fn)

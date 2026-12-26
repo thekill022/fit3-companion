@@ -52,9 +52,9 @@ class FitLink(context: Context, private val onStatus: (String) -> Unit) {
                 val job = pending.getAndSet(null) ?: break
                 try {
                     writeWithRetry(job.first, job.second)
-                    onStatus("Jam: terkirim ${SimpleClock.now()}")
+                    onStatus(Str.linkSent(SimpleClock.now()))
                 } catch (e: Exception) {
-                    onStatus("Jam: gagal (${e.message ?: e.javaClass.simpleName})")
+                    onStatus(Str.linkFailed(e.message ?: e.javaClass.simpleName))
                 }
                 lastSend = SystemClock.elapsedRealtime()
             }
@@ -77,10 +77,10 @@ class FitLink(context: Context, private val onStatus: (String) -> Unit) {
     @SuppressLint("MissingPermission")
     private fun findWatch(): BluetoothDevice {
         val adapter = (ctx.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
-            ?: throw IOException("Bluetooth tidak ada")
-        if (!adapter.isEnabled) throw IOException("Bluetooth mati")
+            ?: throw IOException(Str.btMissing)
+        if (!adapter.isEnabled) throw IOException(Str.btOff)
         return adapter.bondedDevices.firstOrNull { (it.name ?: "").contains("Fit3", ignoreCase = true) }
-            ?: throw IOException("Galaxy Fit3 belum di-pair")
+            ?: throw IOException(Str.notPaired)
     }
 
     @SuppressLint("MissingPermission")

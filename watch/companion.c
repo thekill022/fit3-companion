@@ -9,7 +9,7 @@
 #include "cn_scene.h"
 
 #define TICK_MS 400
-#define STALE_MS 20000 /* no new scene for this long: show "Menunggu HP..." and let the screen sleep */
+#define STALE_MS 20000 /* no new scene for this long: show "Waiting for phone..." and let the screen sleep */
 #define AWAKE_EVERY 3   /* ticks between activity stamps: 1.2 s, below the shortest (5 s) screen timeout */
 #define FONT_COUNT 11  /* ROBOTO_MEDIUM(0..10) */
 
@@ -133,6 +133,8 @@ static void comp_tick(lv_timer_t *t) {
         if (scene_ok(f, got)) {
             const CnHead *h = (const CnHead *)f;
             if (s->have && h->vib_seq != s->vib_seq && h->vib_id) motor_once(h->vib_id, 1);
+            if ((h->flags ^ s->flags) & CN_FLAG_LANG_ID || !s->have)
+                lv_label_set_text(s->stale, h->flags & CN_FLAG_LANG_ID ? "Menunggu HP..." : "Waiting for phone...");
             s->vib_seq = h->vib_seq; s->flags = h->flags;
             apply(s, f);                      /* the lines now point into pts[cur ^ 1]; the other set is free */
             s->cur ^= 1; s->seq = h->seq; s->last_new = lv_tick_get();
@@ -163,8 +165,8 @@ static void *comp_create(lv_obj_t *root) {
         s->label_font[i] = 8; hide(s->label[i]);
     }
     s->wait_title = mk_text(root, 0, 140, SCREEN_W, FT_NAME, C_WHITE, ALIGN_CENTER, "Fit3 Companion");
-    s->wait_body = mk_text(root, 16, 190, SCREEN_W - 32, FT_SMALL, C_MUTED, ALIGN_CENTER, "Buka app di HP lalu pilih tujuan");
-    s->stale = mk_text(root, 0, 372, SCREEN_W, FT_SMALL, C_WARN, ALIGN_CENTER, "Menunggu HP...");
+    s->wait_body = mk_text(root, 16, 190, SCREEN_W - 32, FT_SMALL, C_MUTED, ALIGN_CENTER, "Open the phone app and pick a place");
+    s->stale = mk_text(root, 0, 372, SCREEN_W, FT_SMALL, C_WARN, ALIGN_CENTER, "Waiting for phone...");
     hide(s->stale);
     s->timer = lv_timer_create(comp_tick, TICK_MS, s);
     comp_tick(s->timer);

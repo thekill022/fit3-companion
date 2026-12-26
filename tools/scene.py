@@ -5,6 +5,7 @@ import struct, zlib
 MAGIC = 0x31534E43
 MAX_RECTS, MAX_LINES, MAX_PTS, MAX_LABELS, TEXT = 12, 24, 400, 8, 28
 KEEP_AWAKE = 1
+LANG_ID = 2
 
 
 def rgb565(r, g, b):

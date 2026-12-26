@@ -23,17 +23,17 @@ object Maneuver {
     }
 
     fun text(step: Step): String {
-        if (step.type == "arrive") return "Tiba di tujuan"
-        if (arrow(step) == Arrow.ROUNDABOUT) return if (step.exit > 0) "Bundaran, keluar ${step.exit}" else "Masuk bundaran"
+        if (step.type == "arrive") return Str.arrived
+        if (arrow(step) == Arrow.ROUNDABOUT) return if (step.exit > 0) Str.roundaboutExit(step.exit) else Str.roundabout
         return when (arrow(step)) {
-            Arrow.LEFT -> "Belok kiri"
-            Arrow.RIGHT -> "Belok kanan"
-            Arrow.SLIGHT_LEFT -> "Agak ke kiri"
-            Arrow.SLIGHT_RIGHT -> "Agak ke kanan"
-            Arrow.SHARP_LEFT -> "Belok tajam kiri"
-            Arrow.SHARP_RIGHT -> "Belok tajam kanan"
-            Arrow.UTURN -> "Putar balik"
-            else -> "Lurus terus"
+            Arrow.LEFT -> Str.left
+            Arrow.RIGHT -> Str.right
+            Arrow.SLIGHT_LEFT -> Str.slightLeft
+            Arrow.SLIGHT_RIGHT -> Str.slightRight
+            Arrow.SHARP_LEFT -> Str.sharpLeft
+            Arrow.SHARP_RIGHT -> Str.sharpRight
+            Arrow.UTURN -> Str.uturn
+            else -> Str.straight
         }
     }
 

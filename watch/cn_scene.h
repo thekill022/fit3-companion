@@ -27,6 +27,7 @@
 #define CN_PATH1 "/user/cnsc1.dat"
 
 #define CN_FLAG_KEEP_AWAKE 1u /* keep the screen on while fresh scenes arrive */
+#define CN_FLAG_LANG_ID    2u /* the phone speaks Indonesian: the watch's own few words follow */
 
 typedef struct { u32 magic, seq; u8 n_rects, n_lines, n_labels, flags; u16 n_pts; u8 vib_id, vib_seq; } CnHead;
 typedef struct { i16 x, y, w, h; u16 color; u8 radius, pad; } CnRect;

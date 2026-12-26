@@ -34,7 +34,7 @@ class Scene {
         val size = 16 + 12 * rects.size + 4 * lines.size + 4 * n + 38 * labels.size + 4
         val b = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN)
         b.putInt(MAGIC).putInt(seq.toInt())
-        b.put(rects.size.toByte()).put(lines.size.toByte()).put(labels.size.toByte()).put((if (keepAwake) 1 else 0).toByte())
+        b.put(rects.size.toByte()).put(lines.size.toByte()).put(labels.size.toByte()).put(((if (keepAwake) 1 else 0) or (if (Str.id) 2 else 0)).toByte())
         b.putShort(n.toShort()).put(vibId.toByte()).put(vibSeq.toByte())
         for (r in rects) {
             b.putShort(r.x.toShort()).putShort(r.y.toShort()).putShort(r.w.toShort()).putShort(r.h.toShort())
