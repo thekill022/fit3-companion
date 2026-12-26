@@ -1,6 +1,7 @@
 package dev.fit3companion
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlacesTest {
@@ -30,6 +31,17 @@ class PlacesTest {
         assertEquals(LatLng(-7.8091897, 110.3221519), Places.coords(url))
         assertEquals("Teknologi Informasi UMY", Places.latinName("Teknologi Informasi UMY ꧋ꦠꦼꦏ꧀ꦤꦺꦴꦭꦺꦴꦒꦶ"))
         assertEquals("Café Ñ", Places.latinName("Café Ñ"))
+    }
+
+    @Test fun googlePlaceIdIsAPosition() {
+        // links whose coordinates we know: the place id alone gives the same point (or within ~40 m)
+        fun near(a: LatLng?, b: LatLng, m: Double) = a != null && Geo.distance(a, b) < m
+        assertTrue(near(S2.fromGoogle("!1s0x2e7af80f77795adf:0x644f7c950b35b531"), LatLng(-7.8091897, 110.3221519), 1.0))
+        assertTrue(near(S2.fromGoogle("!1s0x2e69f1125eb1d37f:0x71055a46f2aa1a5c"), LatLng(-6.2473807, 106.7912837), 50.0))
+        // Sagan Heritage Hotel (its link has no coordinates): on Jl. Kartini, Terban
+        assertTrue(near(S2.fromGoogle("data=!4m2!3m1!1s0x2e7a58349f9c6ce9:0x389570d853cce9aa"), LatLng(-7.7799, 110.3770), 30.0))
+        // text without a place id
+        assertEquals(null, S2.fromGoogle("no id here"))
     }
 
     @Test fun sharedRouteGivesTheDestination() {

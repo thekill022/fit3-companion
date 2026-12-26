@@ -119,7 +119,8 @@ object Places {
      * Text shared by Google Maps ("Pantai Parangtritis
 https://maps.app.goo.gl/..."): follows the link and reads the
      * coordinates in the final address. Links shared from the Google Maps app often lead to an address with no
-     * coordinates, only "/maps/place/<name>, <street>, <village>, ...": then the place is found from that text.
+     * coordinates, only "/maps/place/<name>, <street>, ...>/data=...!1s0x<cell>:0x...": then the place id gives the
+     * position (S2.kt). Only without a place id is the place guessed from the address text.
      */
     @Throws(IOException::class)
     fun fromShared(text: String, near: LatLng?): Place? {
@@ -128,7 +129,11 @@ https://maps.app.goo.gl/..."): follows the link and reads the
         if (link != null) {
             val finalUrl = decode(resolve(link))
             val label = placeText(finalUrl)?.let(::latinName)
-            coords(finalUrl)?.let { return Place(label?.substringBefore(",")?.trim() ?: nameOf(text), it, label?.substringAfter(",", "")?.trim().orEmpty()) }
+            val name = label?.substringBefore(",")?.trim()?.ifBlank { null } ?: latinName(nameOf(text)).ifBlank { Str.destination }
+            val address = label?.substringAfter(",", "")?.trim().orEmpty()
+            coords(finalUrl)?.let { return Place(name, it, address) }
+            // no coordinates in the address: the place id ("0x<S2 cell>:0x...") still says where the place is
+            S2.fromGoogle(finalUrl)?.let { return Place(name, it, address) }
             if (label != null) fromText(label, near)?.let { return it }
         }
         val name = latinName(nameOf(text))
