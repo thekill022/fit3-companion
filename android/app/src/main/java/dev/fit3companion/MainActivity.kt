@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private lateinit var modeOwn: TextView
     private lateinit var modeGoogle: TextView
     private lateinit var destTitle: TextView
+    private lateinit var clear: TextView
     private lateinit var searchBox: LinearLayout
 
     // ---- palette (matches the watch screens and the README banner)
@@ -162,8 +163,15 @@ class MainActivity : Activity() {
 
         // destination card with the big start button
         val dest = card()
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         destTitle = text(13f, MUTED).apply { text = Str.destTitle }
-        dest.add(destTitle)
+        head.addView(destTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        clear = text(14f, MUTED, bold = true).apply {
+            text = Str.clear; setPadding(dp(12), dp(6), dp(4), dp(6)); isClickable = true
+            setOnClickListener { clearDestination() }
+        }
+        head.addView(clear)
+        dest.add(head)
         destName = text(22f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         dest.add(destName, 4)
         destAddr = text(13f, MUTED).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
@@ -259,6 +267,7 @@ class MainActivity : Activity() {
         modeOwn.setTextColor(if (google) MUTED else Color.WHITE)
         modeGoogle.setTextColor(if (google) Color.WHITE else MUTED)
         simulate.visibility = if (google) View.GONE else View.VISIBLE
+        clear.visibility = if (d != null && !NavState.running) View.VISIBLE else View.GONE
         if (google) {
             destTitle.text = Str.googleTitle
             if (!GoogleListener.granted(this)) {
@@ -285,10 +294,19 @@ class MainActivity : Activity() {
         if (NavState.running && google != Prefs.google(this)) {
             startService(Intent(this, NavService::class.java).setAction(NavService.ACTION_STOP))
         }
+        if (!NavState.running && google != Prefs.google(this)) clearDestination()   // a fresh choice in the other mode
         Prefs.setGoogle(this, google)
         NavState.google = google
         if (google && !GoogleListener.granted(this)) askNotificationAccess()
         refresh()
+    }
+
+    private fun clearDestination() {
+        if (NavState.running) return
+        NavState.destination = null
+        NavState.status = Str.ready
+        refresh()
+        if (query.text.isEmpty()) showRecent()
     }
 
     private fun askNotificationAccess() {
@@ -433,8 +451,11 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
             // a place picked here: Google Maps navigates to exactly this point, the watch also draws the route
             NavState.destination?.let { d ->
-                val nav = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
-                    String.format(java.util.Locale.US, "google.navigation:q=%.6f,%.6f", d.pos.lat, d.pos.lng)))
+                // a place shared from Google Maps: Google's own name and address, so Google finds the exact place;
+                // otherwise (found in OpenStreetMap) the point
+                val q = if (d.query.isNotBlank()) android.net.Uri.encode(d.query)
+                    else String.format(java.util.Locale.US, "%.6f,%.6f", d.pos.lat, d.pos.lng)
+                val nav = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=$q"))
                     .setPackage(GoogleListener.MAPS)
                 try { startActivity(nav) } catch (_: Exception) {}
             }
@@ -523,13 +544,13 @@ object Recent {
     fun load(a: Activity): List<Place> =
         a.getSharedPreferences("recent", 0).getString("places", "").orEmpty().lines().mapNotNull { line ->
             val f = line.split('\t')
-            if (f.size < 4) null else Place(f[0], LatLng(f[1].toDoubleOrNull() ?: return@mapNotNull null, f[2].toDoubleOrNull() ?: return@mapNotNull null), f[3], f.getOrNull(4) == "1")
+            if (f.size < 4) null else Place(f[0], LatLng(f[1].toDoubleOrNull() ?: return@mapNotNull null, f[2].toDoubleOrNull() ?: return@mapNotNull null), f[3], f.getOrNull(4) == "1", f.getOrNull(5).orEmpty())
         }
 
     fun add(a: Activity, p: Place) {
         val list = listOf(p) + load(a).filter { Geo.distance(it.pos, p.pos) > 50 }
         val clean = { s: String -> s.replace('\t', ' ').replace('\n', ' ') }
         a.getSharedPreferences("recent", 0).edit().putString("places",
-            list.take(MAX).joinToString("\n") { "${clean(it.name)}\t${it.pos.lat}\t${it.pos.lng}\t${clean(it.address)}\t${if (it.approx) 1 else 0}" }).apply()
+            list.take(MAX).joinToString("\n") { "${clean(it.name)}\t${it.pos.lat}\t${it.pos.lng}\t${clean(it.address)}\t${if (it.approx) 1 else 0}\t${clean(it.query)}" }).apply()
     }
 }

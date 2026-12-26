@@ -32,6 +32,7 @@ object Str {
         "Pick a place below (search, or Share from Google Maps), then tap Start in Google Maps: Google gives the turns, distance and arrival, the watch also draws the route line.\nOr tap Connect and start navigation in Google Maps yourself: turns and your trail only, no route line.",
         "Pilih tujuan di bawah (cari, atau Bagikan dari Google Maps), lalu tekan Mulai di Google Maps: belokan, jarak, dan status tiba dari Google, jam juga menggambar garis rutenya.\nAtau tekan Hubungkan lalu mulai navigasi sendiri di Google Maps: hanya belokan dan jejakmu, tanpa garis rute.")
     val connect get() = t("Connect to Google Maps", "Hubungkan ke Google Maps")
+    val clear get() = t("✕ Clear", "✕ Hapus")
     val startGoogle get() = t("Start in Google Maps", "Mulai di Google Maps")
     val allowAccess get() = t(
         "Allow notification access for Fit3 Companion. If Android says it is restricted: App info → ⋮ → Allow restricted settings, then try again. Google Maps notifications must be on.",

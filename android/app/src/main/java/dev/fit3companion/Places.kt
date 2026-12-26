@@ -13,7 +13,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** approx: only the street or village of the address was found, the point may be off by hundreds of metres */
-data class Place(val name: String, val pos: LatLng, val address: String = "", val approx: Boolean = false)
+/** query: Google's own "name, address" of a place shared from Google Maps; Google Maps mode navigates with it, so
+ *  Google finds the exact place itself (our point is only used to draw the route line) */
+data class Place(val name: String, val pos: LatLng, val address: String = "", val approx: Boolean = false, val query: String = "")
 
 /**
  * Finding the destination. Two free OpenStreetMap search engines are asked at once and merged:
@@ -128,15 +130,16 @@ https://maps.app.goo.gl/..."): follows the link and reads the
         val link = Regex("""https?://\S+""").find(text)?.value
         if (link != null) {
             val finalUrl = decode(resolve(link))
+            val raw = placeText(finalUrl).orEmpty()
             val label = placeText(finalUrl)?.let(::latinName)
             val name = label?.substringBefore(",")?.trim()?.ifBlank { null } ?: latinName(nameOf(text)).ifBlank { Str.destination }
             val address = label?.substringAfter(",", "")?.trim().orEmpty()
-            coords(finalUrl)?.let { return Place(name, it, address) }
+            coords(finalUrl)?.let { return Place(name, it, address) }   // Google's own coordinates: exact
             // no coordinates in the address: the place id ("0x<S2 cell>:0x...") usually says where the place is,
             // but not always (seen 7 km off for a new place), so it is checked against the address
             val hint = S2.fromGoogle(finalUrl)
-            if (label != null) fromText(label, near, hint)?.let { return it }
-            if (hint != null) return Place(name, hint, address, approx = true)
+            if (label != null) fromText(label, near, hint)?.let { return it.copy(query = raw) }
+            if (hint != null) return Place(name, hint, address, approx = true, query = raw)
         }
         val name = latinName(nameOf(text))
         if (name.isBlank()) return null
