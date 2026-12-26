@@ -227,6 +227,7 @@ class MainActivity : Activity() {
         val token = ++searchToken
         main.removeCallbacksAndMessages(null)
         if (q.trim().length < 3) { if (q.isBlank()) showRecent(); return }
+        if (q.contains("://")) return                    // a pasted link: resolved on Enter, not suggested
         main.postDelayed({
             val n = near()
             io.execute {
@@ -346,8 +347,12 @@ class MainActivity : Activity() {
         refresh()
         val n = near()
         io.execute {
-            val p = try { Places.fromShared(shared, n) } catch (e: Exception) { null }
-            runOnUiThread { if (p != null) choose(p) else { NavState.status = Str.shareFailed; refresh() } }
+            var why = ""
+            val p = try { Places.fromShared(shared, n) } catch (e: Exception) { why = e.message ?: e.javaClass.simpleName; null }
+            runOnUiThread {
+                if (p != null) choose(p)
+                else { NavState.status = Str.shareFailed + if (why.isNotEmpty()) " ($why)" else ""; refresh() }
+            }
         }
     }
 

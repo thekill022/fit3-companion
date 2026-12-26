@@ -23,4 +23,12 @@ class PlacesTest {
         )
         assertEquals("University Muhammadiyah Yogyakarta", Places.rank(got, "universitas muhammadiyah", jogja).first().name)
     }
+
+    @Test fun sharedLinkAddressAndJavaneseName() {
+        // where maps.app.goo.gl/fnUuPCiV7pzrP5Lf6 leads (shortened)
+        val url = Places.decode("https://www.google.com/maps/place/Teknologi+Informasi+UMY+%EA%A7%8B%EA%A6%A0%EA%A6%BC/@-7.8091897,110.319577,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d-7.8091897!4d110.3221519")
+        assertEquals(LatLng(-7.8091897, 110.3221519), Places.coords(url))
+        assertEquals("Teknologi Informasi UMY", Places.latinName("Teknologi Informasi UMY ꧋ꦠꦼꦏ꧀ꦤꦺꦴꦭꦺꦴꦒꦶ"))
+        assertEquals("Café Ñ", Places.latinName("Café Ñ"))
+    }
 }

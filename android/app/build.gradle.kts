@@ -11,8 +11,8 @@ android {
         applicationId = "dev.fit3companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
     }
 
     // A fixed, public debug key: every build (local or GitHub Actions) has the same signature, so a new
@@ -38,4 +38,5 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")   // the real org.json for unit tests (android.jar only has stubs)
 }

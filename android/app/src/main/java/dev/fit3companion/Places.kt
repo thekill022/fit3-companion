@@ -115,20 +115,70 @@ object Places {
     }
 
     /**
-     * Text shared by Google Maps ("Pantai Parangtritis\nhttps://maps.app.goo.gl/..."): follows the link and reads the
-     * coordinates in the final address. Falls back to searching the place name.
+     * Text shared by Google Maps ("Pantai Parangtritis
+https://maps.app.goo.gl/..."): follows the link and reads the
+     * coordinates in the final address. Links shared from the Google Maps app often lead to an address with no
+     * coordinates, only "/maps/place/<name>, <street>, <village>, ...": then the place is found from that text.
      */
     @Throws(IOException::class)
     fun fromShared(text: String, near: LatLng?): Place? {
-        coords(text)?.let { return Place(nameOf(text), it) }
-        val link = Regex("https?://\\S+").find(text)?.value
+        coords(text)?.let { return Place(latinName(nameOf(text)).ifBlank { Str.yourLocation }, it) }
+        val link = Regex("""https?://\S+""").find(text)?.value
         if (link != null) {
-            val finalUrl = resolve(link)
-            coords(URLDecoder.decode(finalUrl, "UTF-8"))?.let { return Place(nameOf(text), it) }
+            val finalUrl = decode(resolve(link))
+            val label = placeText(finalUrl)?.let(::latinName)
+            coords(finalUrl)?.let { return Place(label?.substringBefore(",")?.trim() ?: nameOf(text), it, label?.substringAfter(",", "")?.trim().orEmpty()) }
+            if (label != null) fromText(label, near)?.let { return it }
         }
-        val name = nameOf(text)
+        val name = latinName(nameOf(text))
         if (name.isBlank()) return null
-        return search(name, near).firstOrNull()?.copy(name = name)
+        return fromText(name, near)
+    }
+
+    /** "<name>, <street>, <village>, <district>, <city> <postcode>" from a Google Maps address */
+    private fun placeText(url: String): String? {
+        val m = Regex("/maps/place/([^/?@]+)").find(url) ?: Regex("[?&]q=([^&]+)").find(url) ?: return null
+        return m.groupValues[1].replace('+', ' ').trim().takeIf { it.isNotEmpty() && coords("q=$it") == null }
+    }
+
+    /**
+     * A place from its name and address: the address is looked up (made shorter until something is found), then the
+     * name is searched near it. The exact place if it is in OpenStreetMap within 2 km, else the address point,
+     * marked as approximate.
+     */
+    fun fromText(label: String, near: LatLng?): Place? {
+        val parts = label.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        if (parts.isEmpty()) return null
+        val name = parts[0]
+        val addr = parts.drop(1)
+        // the search engines want short addresses: two parts at a time (street + village, village + district, ...)
+        val clean = addr.map(::cleanPart).filter { it.length >= 3 }
+        var anchor: Place? = null
+        for (k in 0 until maxOf(1, clean.size - 1)) {
+            if (clean.isEmpty()) break
+            val q = clean.subList(k, minOf(clean.size, k + 2)).joinToString(", ")
+            anchor = try { search(q, near).firstOrNull() } catch (_: IOException) { null }
+            if (anchor != null) break
+        }
+        val around = anchor?.pos ?: near
+        val named = try { search(name, around) } catch (_: IOException) { emptyList() }
+            .firstOrNull { p -> matchesAll(p, name) && (anchor == null || Geo.distance(p.pos, anchor.pos) < 2000) }
+        if (named != null) return named.copy(name = name, address = addr.joinToString(", ").ifBlank { named.address })
+        if (anchor != null) return Place(name, anchor.pos, Str.approxAddress(addr.joinToString(", ")))
+        return null
+    }
+
+    /** "Kec. Kasihan" -> "Kasihan", "Jl. Kartini No.4" -> "Jl. Kartini", "... Yogyakarta 55223" -> "... Yogyakarta" */
+    private fun cleanPart(p: String): String = p
+        .replace(Regex("""\b\d{5}\b"""), "")
+        .replace(Regex("""\b(No|Nomor|Blok|RT|RW)\.?\s*[\w/.-]*""", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("""\b(Kec|Kecamatan|Kab|Kabupaten|Kota|Kel|Kelurahan|Desa|Provinsi|Daerah Istimewa|Special Region of|Regency|City|Province|Sub-?district)\b\.?""", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("""\s+"""), " ").trim()
+
+    /** every word of the query appears in the place's name or address */
+    fun matchesAll(p: Place, query: String): Boolean {
+        val hay = words(p.name + " " + p.address)
+        return words(query).filter { it.length >= 2 }.all { w -> hay.any { it.startsWith(w) } }
     }
 
     private fun nameOf(text: String) = text.replace(Regex("https?://\\S+"), "").trim().lines().firstOrNull()?.trim().orEmpty()
@@ -152,21 +202,46 @@ object Places {
     }
 
     /** follows up to 8 redirects by hand (HttpURLConnection does not follow them across hosts) */
+    /**
+     * Follows the short link by hand (HttpURLConnection does not follow redirects across hosts) until an address
+     * with coordinates; if a phone user agent gets none, tries again as a desktop browser. Pages answered with
+     * 200 are searched for a Google Maps address inside them.
+     */
     private fun resolve(start: String): String {
+        var best = start
+        for (ua in listOf(UA_PHONE, UA_DESKTOP)) {
+            val got = follow(start, ua)
+            if (coords(decode(got)) != null) return got
+            if (best == start) best = got
+        }
+        return best
+    }
+
+    private fun follow(start: String, ua: String): String {
         var url = start
         repeat(8) {
             val c = URL(url).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
-            c.connectTimeout = 10000
-            c.readTimeout = 10000
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13)")
+            c.connectTimeout = 12000
+            c.readTimeout = 12000
+            c.setRequestProperty("User-Agent", ua)
+            c.setRequestProperty("Accept-Language", if (Str.id) "id,en" else "en")
             try {
                 val code = c.responseCode
                 val loc = c.getHeaderField("Location")
                 if (code in 300..399 && loc != null) {
-                    url = URL(URL(url), loc).toString()
-                    if (coords(URLDecoder.decode(url, "UTF-8")) != null) return url
+                    // Android browsers get "intent://...;S.browser_fallback_url=<the web address>;end"
+                    url = if (loc.startsWith("intent:")) {
+                        Regex("""S\.browser_fallback_url=([^;]+)""").find(loc)?.groupValues?.get(1)?.let(::decode)
+                            ?: ("https://" + loc.removePrefix("intent://").substringBefore("#"))
+                    } else URL(URL(url), loc).toString()
+                    if (coords(decode(url)) != null) return url
                 } else {
+                    // a page instead of a redirect: look for a Google Maps address in it
+                    val body = try { c.inputStream.bufferedReader().use { it.readText() } } catch (_: IOException) { "" }
+                    Regex("""https://www\.google\.[a-z.]+/maps/[^"'\s<>\\]+""").findAll(body)
+                        .map { it.value.replace("\u0026", "&").replace("&amp;", "&") }
+                        .firstOrNull { coords(decode(it)) != null }?.let { return it }
                     return url
                 }
             } finally {
@@ -175,4 +250,16 @@ object Places {
         }
         return url
     }
+
+    /** URLDecoder throws on a stray '%': keep the text as it is then */
+    fun decode(s: String): String = try { URLDecoder.decode(s, "UTF-8") } catch (_: IllegalArgumentException) { s }
+
+    /** names from Google Maps can carry a second script (Javanese, Arabic...): the watch shows Latin letters only */
+    fun latinName(s: String): String {
+        val kept = s.filter { it.code < 0x0250 || it in "–—’‘“”" }.replace(Regex("""\s+"""), " ").trim().trimEnd('-', '|', '/', ',')
+        return kept.ifBlank { s }.trim()
+    }
+
+    private const val UA_PHONE = "Mozilla/5.0 (Linux; Android 13)"   // a full Chrome one gets intent:// links
+    private const val UA_DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 }
