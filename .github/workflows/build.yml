@@ -9,8 +9,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -28,7 +28,7 @@ jobs:
     env:
       TOOLKIT_REF: ef2adb5f794486fa7167734f23caf98804b2fcb7   # yksen/fit3-toolkit, the version this app was tested against
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Toolchain
         run: |
           sudo apt-get update -qq
