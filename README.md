@@ -1,11 +1,46 @@
-# Fit3 Companion
+<p align="center">
+  <img src="docs/images/banner.png" alt="Fit3 Companion: navigasi peta rute ala Garmin di Galaxy Fit3" width="100%">
+</p>
 
-Navigasi dengan peta rute ala Garmin di **Samsung Galaxy Fit3**. HP yang menghitung (GPS, rute, proyeksi peta), jam yang menggambar. Peta tetap jalan **walau layar HP mati**, karena tidak ada screen sharing: HP hanya mengirim garis rute dan teks, sekitar 1 KB setiap 2 detik.
+<p align="center">
+  <a href="https://github.com/thekill022/fit3-companion/actions/workflows/build.yml"><img alt="build" src="https://github.com/thekill022/fit3-companion/actions/workflows/build.yml/badge.svg"></a>
+  <img alt="license" src="https://img.shields.io/badge/license-Apache--2.0-blue">
+  <img alt="watch" src="https://img.shields.io/badge/watch-Galaxy%20Fit3%20SM--R390-1fa092">
+  <img alt="firmware" src="https://img.shields.io/badge/firmware-R390XXU0AZA3-orange">
+  <img alt="android" src="https://img.shields.io/badge/Android-8%2B-3ddc84?logo=android&logoColor=white">
+  <img alt="status" src="https://img.shields.io/badge/status-experimental-red">
+</p>
 
-- Banner atas: panah belokan berikutnya, jarak, dan nama jalan
-- Peta heading-up: rute di depan (biru), yang sudah dilewati (abu-abu), titik belokan (putih), tujuan (merah), posisi kamu (chevron kuning)
-- Bawah: perkiraan jam tiba dan sisa jarak
-- Getar 150 m sebelum belok, dan saat tiba
+<p align="center">
+  <b>HP yang menghitung, jam yang menggambar.</b><br>
+  Peta rute heading-up, panah belokan, dan getar di pergelangan tangan, tanpa screen sharing,<br>
+  jadi <b>tetap jalan walau layar HP mati</b> di kantong.
+</p>
+
+<p align="center">
+  <a href="#pasang">Pasang</a> ·
+  <a href="#pakai">Pakai</a> ·
+  <a href="#cara-kerja">Cara kerja</a> ·
+  <a href="#build-sendiri">Build sendiri</a>
+</p>
+
+---
+
+<p align="center">
+  <img src="docs/images/screens.png" alt="Tampilan di jam: belokan 600 m lagi, mendekati belokan, setelah belok, hampir sampai, menghitung rute" width="100%">
+  <br><sub>Digambar dari scene asli yang dikirim app Android (<code>tools/make_banner.py</code>); font di jam adalah Roboto.</sub>
+</p>
+
+## Fitur
+
+| | |
+|---|---|
+| 🗺️ **Peta heading-up** | Rute di depan (biru), yang sudah dilewati (abu-abu), belokan berikutnya (putih), tujuan (merah), posisimu (chevron kuning). Zoom otomatis mendekati belokan. |
+| ↪️ **Panah dan jarak** | Banner berisi panah belokan, jarak, dan nama jalan berikutnya. |
+| 📳 **Getar** | 150 m sebelum belok, dan saat tiba. |
+| 🔋 **Ringan** | Sekitar 1 KB setiap 2 detik lewat Bluetooth; layar HP boleh mati. |
+| 📍 **Tujuan mudah** | Cari tempat di app, atau dari Google Maps: **Bagikan → Fit3 Companion**. |
+| 🧪 **Bisa dites di meja** | Tombol kirim tes, dan simulasi perjalanan tanpa GPS. |
 
 > **Tidak resmi dan eksperimental.** Tidak berafiliasi dengan Samsung atau Google. Butuh firmware jam yang dimodifikasi lewat [fit3-toolkit](https://github.com/yksen/fit3-toolkit). Flash firmware bisa membuat jam tidak bisa dipakai: baca dokumentasi fit3-toolkit dan simpan firmware stock-nya.
 
