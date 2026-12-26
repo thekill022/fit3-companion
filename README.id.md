@@ -27,7 +27,7 @@
 
 | | |
 |---|---|
-| 🧭 **Mode Google Maps** | Navigasi di Google Maps seperti biasa; jam menampilkan panah, jarak, nama jalan, dan ringkasan perjalanannya, plus jejakmu. Rute, posisi, dan status tiba dari Google, sama persis dengan di HP. |
+| 🧭 **Mode Google Maps** | Bagikan tempat dari Google Maps, tekan **Mulai di Google Maps**: Google yang menavigasi, jam menampilkan panah, jarak, nama jalan, dan ringkasan perjalanannya di peta rute. Arahan dan status tiba dari Google, sama persis dengan di HP. |
 | 🗺️ **Peta heading-up** | Rute di depan (biru), yang sudah dilewati (abu-abu), belokan berikutnya (putih), tujuan (merah), posisimu (chevron kuning). Zoom otomatis mendekati belokan. |
 | ↪️ **Panah dan jarak** | Banner berisi panah belokan, jarak, dan nama jalan berikutnya. |
 | 📳 **Getar** | 150 m sebelum belok, dan saat tiba. |
@@ -64,7 +64,7 @@ Di HP, atur **Pengaturan → Aplikasi → Fit3 Companion → Baterai → Tidak d
 
 Dua mode, dipilih di bagian atas app:
 
-- **Google Maps:** izinkan *Akses notifikasi* sekali (kalau Android bilang dibatasi: Info aplikasi → ⋮ → *Izinkan setelan terbatas*), tekan **Hubungkan**, lalu mulai navigasi di Google Maps. Notifikasi Google Maps harus menyala.
+- **Google Maps:** izinkan *Akses notifikasi* sekali (kalau Android bilang dibatasi: Info aplikasi → ⋮ → *Izinkan setelan terbatas*), lalu di Google Maps buka tempatnya → **Bagikan → Fit3 Companion** dan tekan **Mulai di Google Maps**. Notifikasi Google Maps harus menyala.
 - **Rute sendiri** (OpenStreetMap, menggambar garis rute di jam):
 
 1. Di jam, buka **Application Hub → Companion**.

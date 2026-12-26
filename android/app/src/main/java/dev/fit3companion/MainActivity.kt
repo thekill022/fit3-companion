@@ -268,6 +268,7 @@ class MainActivity : Activity() {
         modeOwn.setTextColor(if (google) MUTED else Color.WHITE)
         modeGoogle.setTextColor(if (google) Color.WHITE else MUTED)
         simulate.visibility = if (google) View.GONE else View.VISIBLE
+        (query.parent as View).visibility = if (google) View.GONE else View.VISIBLE   // Google mode: places come by Share
         clear.visibility = if (d != null && !NavState.running) View.VISIBLE else View.GONE
         if (google) {
             destTitle.text = Str.googleTitle
@@ -278,14 +279,14 @@ class MainActivity : Activity() {
                 destAddr.maxLines = 8
                 destAddr.visibility = View.VISIBLE
             } else if (d == null) {
-                // no place picked here: Google Maps alone (directions and your trail, no route line)
+                // Google Maps mode starts from a place shared from Google Maps
                 destName.text = Str.noDest
                 destAddr.text = Str.googleHow
                 destAddr.maxLines = 8
                 destAddr.visibility = View.VISIBLE
             }
-            startStop.text = if (NavState.running) Str.stop else if (d != null) Str.startGoogle else Str.connect
-            startStop.background = pressable(if (NavState.running) DANGER else ACCENT, 16)
+            startStop.text = if (NavState.running) Str.stop else Str.startGoogle
+            startStop.background = pressable(if (NavState.running) DANGER else if (d == null) FIELD else ACCENT, 16)
         } else {
             destTitle.text = Str.destTitle
         }
@@ -444,13 +445,14 @@ class MainActivity : Activity() {
             return
         }
         if (Prefs.google(this)) {
-            // Google Maps mode: needs notification access; GPS only for the trail
+            // Google Maps mode: a place shared from Google Maps, and notification access
+            if (NavState.destination == null) { NavState.status = Str.shareBack; refresh(); return }
             if (!GoogleListener.granted(this)) { askNotificationAccess(); return }
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { askPermissions(); return }
             askBatteryExemption()
             val i = Intent(this, NavService::class.java)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
-            // a place picked here: Google Maps navigates to exactly this point, the watch also draws the route
+            // Google Maps navigates to the shared place, the watch also draws the route
             NavState.destination?.let { d ->
                 // a place shared from Google Maps: Google's own name and address, so Google finds the exact place;
                 // otherwise (found in OpenStreetMap) the point

@@ -95,7 +95,10 @@ class NavService : Service(), LocationListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
-        if (Prefs.google(this)) { startGoogle(); return START_NOT_STICKY }
+        if (Prefs.google(this)) {
+            if (NavState.destination == null) stopSelf() else startGoogle()   // Google mode needs a shared place
+            return START_NOT_STICKY
+        }
         val dest = NavState.destination ?: run { stopSelf(); return START_NOT_STICKY }
         startInForeground(Str.routingTo(dest.name.take(40)))
         if (NavState.running) return START_NOT_STICKY

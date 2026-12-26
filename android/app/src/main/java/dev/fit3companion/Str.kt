@@ -29,9 +29,8 @@ object Str {
     val modeOwn get() = t("Own route", "Rute sendiri")
     val modeGoogle get() = t("Google Maps", "Google Maps")
     val googleHow get() = t(
-        "Pick a place below (search, or Share from Google Maps), then tap Start in Google Maps: Google gives the turns, distance and arrival, the watch also draws the route line.\nOr tap Connect and start navigation in Google Maps yourself: turns and your trail only, no route line.",
-        "Pilih tujuan di bawah (cari, atau Bagikan dari Google Maps), lalu tekan Mulai di Google Maps: belokan, jarak, dan status tiba dari Google, jam juga menggambar garis rutenya.\nAtau tekan Hubungkan lalu mulai navigasi sendiri di Google Maps: hanya belokan dan jejakmu, tanpa garis rute.")
-    val connect get() = t("Connect to Google Maps", "Hubungkan ke Google Maps")
+        "In Google Maps: open the place → Share → Fit3 Companion, then tap Start in Google Maps. Google gives the turns, distance and arrival; the watch also draws the route line.",
+        "Di Google Maps: buka tempatnya → Bagikan → Fit3 Companion, lalu tekan Mulai di Google Maps. Belokan, jarak, dan status tiba dari Google; jam juga menggambar garis rutenya.")
     val clear get() = t("✕ Clear", "✕ Hapus")
     val startGoogle get() = t("Start in Google Maps", "Mulai di Google Maps")
     val allowAccess get() = t(

@@ -141,8 +141,8 @@ class GoogleListener : NotificationListenerService() {
         val g = GMapsParser.parse(title, text, cs(Notification.EXTRA_SUB_TEXT), icon(this, n)) ?: return
         NavState.gmaps = g
         NavState.onGmaps?.invoke()
-        // Google Maps mode on but not running yet (the app was closed): start it
-        if (!NavState.running && Prefs.google(this)) {
+        // Google Maps mode with a shared place, not running yet (the app was closed): start it
+        if (!NavState.running && Prefs.google(this) && NavState.destination != null) {
             try {
                 val i = Intent(this, NavService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)

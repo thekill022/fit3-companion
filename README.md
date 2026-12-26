@@ -37,7 +37,7 @@
 
 | | |
 |---|---|
-| 🧭 **Google Maps mode** | Navigate in Google Maps as usual; the watch shows its arrows, distance, road and trip summary, plus your trail. Google's route, position and arrival, exactly as on the phone. |
+| 🧭 **Google Maps mode** | Share a place from Google Maps, tap **Start in Google Maps**: Google navigates, the watch shows its arrows, distance, road and trip summary on the route map. Google's directions and arrival, exactly as on the phone. |
 | 🗺️ **Heading-up map** | Route ahead (blue), route behind (grey), next turn (white), destination (red), you (yellow chevron). Zooms in as a turn gets close. |
 | ↪️ **Arrow and distance** | The banner shows the next manoeuvre, the distance to it and the road name. |
 | 📳 **Buzz** | 150 m before a turn, and on arrival. |
@@ -76,7 +76,7 @@ On the phone, set **Settings → Apps → Fit3 Companion → Battery → Unrestr
 
 Two modes, switched at the top of the app:
 
-- **Google Maps:** allow *Notification access* once (if Android says it is restricted: App info → ⋮ → *Allow restricted settings*), tap **Connect**, then start navigation in Google Maps. Google Maps notifications must be on.
+- **Google Maps:** allow *Notification access* once (if Android says it is restricted: App info → ⋮ → *Allow restricted settings*), then in Google Maps open the place → **Share → Fit3 Companion** and tap **Start in Google Maps**. Google Maps notifications must be on.
 - **Own route** (OpenStreetMap, draws the route on the watch):
 
 1. On the watch, open **Application Hub → Companion**.
