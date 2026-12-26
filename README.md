@@ -18,6 +18,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/thekill022/fit3-companion/releases/latest"><b>Download</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#use">Use</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -55,11 +56,18 @@
 
 ## Install
 
-Download from the **Actions** tab: open the latest green build, then **Artifacts**:
+<p>
+  <a href="https://github.com/thekill022/fit3-companion/releases/latest/download/fit3-companion.apk"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white"></a>
+  <a href="https://github.com/thekill022/fit3-companion/releases/latest/download/companion.f3x"><img alt="Download watch app" src="https://img.shields.io/badge/Download-watch%20app%20(.f3x)-1fa092?style=for-the-badge"></a>
+</p>
 
-- `companion-f3x`: the watch app. Install it from the *Apps* tab of the fit3-toolkit Android app, or from a PC:
+From the latest [Release](https://github.com/thekill022/fit3-companion/releases/latest):
+
+- `fit3-companion.apk`: the Android app. Open it on the phone to install (allow installing from your browser or file manager). It is signed with a public debug key (`android/debug.keystore`), so a new version installs over an old one.
+- `companion.f3x`: the watch app. Install it from the *Apps* tab of the fit3-toolkit Android app, or from a PC:
   `python -I src/device/f3x_install.py --addr <watch-address> install companion.f3x`
-- `fit3-companion-apk`: the Android app. It is signed with a public debug key (`android/debug.keystore`), so a new build installs over an old one.
+
+Builds of every commit are also in the **Actions** tab (Artifacts, GitHub login needed).
 
 On the phone, set **Settings → Apps → Fit3 Companion → Battery → Unrestricted**, so Android does not pause it in your pocket.
 

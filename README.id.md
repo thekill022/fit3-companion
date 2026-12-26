@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/thekill022/fit3-companion/releases/latest"><b>Unduh</b></a> ·
   <a href="#pasang">Pasang</a> ·
   <a href="#pakai">Pakai</a> ·
   <a href="#cara-kerja">Cara kerja</a> ·
@@ -45,11 +46,16 @@
 
 ## Pasang
 
-Unduh dari tab **Actions**, pilih build terakhir yang hijau, lalu **Artifacts**:
+<p>
+  <a href="https://github.com/thekill022/fit3-companion/releases/latest/download/fit3-companion.apk"><img alt="Unduh APK" src="https://img.shields.io/badge/Unduh-APK-3ddc84?style=for-the-badge&logo=android&logoColor=white"></a>
+  <a href="https://github.com/thekill022/fit3-companion/releases/latest/download/companion.f3x"><img alt="Unduh app jam" src="https://img.shields.io/badge/Unduh-app%20jam%20(.f3x)-1fa092?style=for-the-badge"></a>
+</p>
 
-- `companion-f3x`: app jam. Pasang lewat tab *Apps* di app Android fit3-toolkit, atau dari PC:
+Dari [Release](https://github.com/thekill022/fit3-companion/releases/latest) terbaru:
+
+- `fit3-companion.apk`: app Android. Buka di HP untuk memasang (izinkan pemasangan dari browser atau file manager). Ditandatangani dengan debug key publik, jadi versi baru bisa dipasang di atas versi lama.
+- `companion.f3x`: app jam. Pasang lewat tab *Apps* di app Android fit3-toolkit, atau dari PC:
   `python -I src/device/f3x_install.py --addr <alamat-jam> install companion.f3x`
-- `fit3-companion-apk`: app Android. Ditandatangani dengan debug key publik (`android/debug.keystore`), jadi versi baru bisa dipasang di atas versi lama.
 
 Di HP, atur **Pengaturan → Aplikasi → Fit3 Companion → Baterai → Tidak dibatasi**, supaya Android tidak menghentikannya di kantong.
 
