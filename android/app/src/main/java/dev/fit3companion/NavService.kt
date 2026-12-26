@@ -36,6 +36,7 @@ object NavState {
     @Volatile var status = Str.ready
     @Volatile var link = Str.linkNone
     @Volatile var lastFix: LatLng? = null
+    @Volatile var accuracy: Int? = null   // metres, of the fix in use
     var listener: (() -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
     fun changed() = main.post { listener?.invoke() }
@@ -105,6 +106,7 @@ class NavService : Service(), LocationListener {
 
     override fun onDestroy() {
         NavState.running = false
+        NavState.accuracy = null
         main.removeCallbacksAndMessages(null)
         try { (getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(this) } catch (_: Exception) {}
         push(SceneBuilder.idle(Str.finished, Str.finishedBody))
@@ -122,13 +124,31 @@ class NavService : Service(), LocationListener {
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
+            // Android 12+: the fused provider adds Wi-Fi and cell positions, much better between buildings
+            if (Build.VERSION.SDK_INT >= 31 && lm.allProviders.contains(LocationManager.FUSED_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, 1000L, 0f, this, Looper.getMainLooper())
+            }
             lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { onLocationChanged(it) }
         } catch (e: SecurityException) {
             status(Str.noLocationPermission); stopSelf()
         }
     }
 
+    private var lastLoc: Location? = null
+
+    /** two providers report: keep a fix unless it is clearly worse than the last one and that one is still fresh */
+    private fun better(loc: Location): Boolean {
+        val last = lastLoc ?: return true
+        val age = (loc.elapsedRealtimeNanos - last.elapsedRealtimeNanos) / 1_000_000L
+        if (age < 0) return false                                   // older than what we have
+        if (loc.hasAccuracy() && loc.accuracy > 100f && age < 10_000) return false
+        return age > 3000 || !last.hasAccuracy() || (loc.hasAccuracy() && loc.accuracy <= last.accuracy + 5f)
+    }
+
     override fun onLocationChanged(loc: Location) {
+        if (!better(loc)) return
+        lastLoc = loc
+        if (loc.hasAccuracy()) NavState.accuracy = loc.accuracy.toInt()
         val p = LatLng(loc.latitude, loc.longitude)
         NavState.lastFix = p
         val r = route

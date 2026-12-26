@@ -211,7 +211,7 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         status.text = NavState.status
-        linkText.text = NavState.link
+        linkText.text = NavState.link + (NavState.accuracy?.takeIf { NavState.running && !NavState.simulate }?.let { "  ·  GPS ±$it m" } ?: "")
         val l = NavState.link
         (linkDot.background as GradientDrawable).setColor(
             when { l == Str.linkNone -> MUTED; l.contains("(") -> DANGER; else -> OK })
