@@ -29,9 +29,10 @@ object Str {
     val modeOwn get() = t("Own route", "Rute sendiri")
     val modeGoogle get() = t("Google Maps", "Google Maps")
     val googleHow get() = t(
-        "1. Allow notification access (once)\n2. Tap Connect\n3. Start navigation in Google Maps as usual\nGoogle plans the route and knows when you arrive; the watch shows its arrows, distance and road, plus your trail.",
-        "1. Izinkan akses notifikasi (sekali saja)\n2. Tekan Hubungkan\n3. Mulai navigasi di Google Maps seperti biasa\nRute, posisi, dan status tiba dari Google; jam menampilkan panah, jarak, nama jalan, dan jejakmu.")
+        "Pick a place below (search, or Share from Google Maps), then tap Start in Google Maps: Google gives the turns, distance and arrival, the watch also draws the route line.\nOr tap Connect and start navigation in Google Maps yourself: turns and your trail only, no route line.",
+        "Pilih tujuan di bawah (cari, atau Bagikan dari Google Maps), lalu tekan Mulai di Google Maps: belokan, jarak, dan status tiba dari Google, jam juga menggambar garis rutenya.\nAtau tekan Hubungkan lalu mulai navigasi sendiri di Google Maps: hanya belokan dan jejakmu, tanpa garis rute.")
     val connect get() = t("Connect to Google Maps", "Hubungkan ke Google Maps")
+    val startGoogle get() = t("Start in Google Maps", "Mulai di Google Maps")
     val allowAccess get() = t(
         "Allow notification access for Fit3 Companion. If Android says it is restricted: App info → ⋮ → Allow restricted settings, then try again. Google Maps notifications must be on.",
         "Izinkan akses notifikasi untuk Fit3 Companion. Kalau Android bilang dibatasi: Info aplikasi → ⋮ → Izinkan setelan terbatas, lalu coba lagi. Notifikasi Google Maps harus menyala.")

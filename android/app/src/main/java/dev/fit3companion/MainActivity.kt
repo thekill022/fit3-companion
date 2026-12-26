@@ -258,18 +258,23 @@ class MainActivity : Activity() {
         modeGoogle.background = if (google) round(ACCENT, 11) else null
         modeOwn.setTextColor(if (google) MUTED else Color.WHITE)
         modeGoogle.setTextColor(if (google) Color.WHITE else MUTED)
-        searchBox.visibility = if (google) View.GONE else View.VISIBLE
         simulate.visibility = if (google) View.GONE else View.VISIBLE
         if (google) {
             destTitle.text = Str.googleTitle
-            destName.text = NavState.gmaps?.let { listOf(it.distance, it.road).filter { s -> s.isNotBlank() }.joinToString(" · ") }
-                ?: Str.googleStart
-            destName.setTextColor(TEXT)
-            destAddr.text = if (GoogleListener.granted(this)) Str.googleHow else Str.allowAccess
-            destAddr.maxLines = 8
-            destAddr.visibility = View.VISIBLE
-            approx.visibility = View.GONE
-            startStop.text = if (NavState.running) Str.stop else Str.connect
+            if (!GoogleListener.granted(this)) {
+                destName.text = Str.googleTitle
+                destName.setTextColor(TEXT)
+                destAddr.text = Str.allowAccess
+                destAddr.maxLines = 8
+                destAddr.visibility = View.VISIBLE
+            } else if (d == null) {
+                // no place picked here: Google Maps alone (directions and your trail, no route line)
+                destName.text = Str.noDest
+                destAddr.text = Str.googleHow
+                destAddr.maxLines = 8
+                destAddr.visibility = View.VISIBLE
+            }
+            startStop.text = if (NavState.running) Str.stop else if (d != null) Str.startGoogle else Str.connect
             startStop.background = pressable(if (NavState.running) DANGER else ACCENT, 16)
         } else {
             destTitle.text = Str.destTitle
@@ -426,6 +431,13 @@ class MainActivity : Activity() {
             askBatteryExemption()
             val i = Intent(this, NavService::class.java)
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+            // a place picked here: Google Maps navigates to exactly this point, the watch also draws the route
+            NavState.destination?.let { d ->
+                val nav = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(
+                    String.format(java.util.Locale.US, "google.navigation:q=%.6f,%.6f", d.pos.lat, d.pos.lng)))
+                    .setPackage(GoogleListener.MAPS)
+                try { startActivity(nav) } catch (_: Exception) {}
+            }
             return
         }
         if (NavState.destination == null) { NavState.status = Str.pickFirst; refresh(); query.requestFocus(); return }

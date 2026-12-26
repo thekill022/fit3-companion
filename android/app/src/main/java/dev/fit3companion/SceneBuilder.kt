@@ -42,7 +42,7 @@ object SceneBuilder {
      * away from the route, the map shows a line from you to the route and the banner points there.
      */
     fun nav(route: Route, s: Double, heading: Double, step: Step?, nowMs: Long, me: LatLng? = null, joinS: Double? = null,
-            lastLeg: Boolean = false): Scene {
+            lastLeg: Boolean = false, google: GMaps? = null): Scene {
         val sc = Scene()
         val joinAt = if (me != null && joinS != null) route.pointAt(joinS).first else null
         val off = if (me != null && joinAt != null) Geo.distance(me, joinAt) else 0.0
@@ -100,6 +100,7 @@ object SceneBuilder {
 
         // ---- banner: arrow, distance, road
         val arrow = when {
+            google != null -> google.arrow                 // Google Maps mode: Google's instruction in the banner
             lastLeg && target != null -> Maneuver.towards(Geo.bearing(pos, target) - heading)
             joining && joinAt != null && me != null -> Maneuver.towards(Geo.bearing(me, joinAt) - heading)
             step == null -> Arrow.ARRIVE
@@ -108,8 +109,13 @@ object SceneBuilder {
         for (poly in Maneuver.shape(arrow)) {
             sc.addLine(WHITE, 7, poly.map { (x, y) -> (14 + x * 1.05).roundToInt() to (16 + y * 1.05).roundToInt() })
         }
-        sc.labels.add(Scene.Label(88, 12, 160, 4, Scene.ALIGN_LEFT, WHITE, formatDistance(dist)))
+        sc.labels.add(Scene.Label(88, 12, 160, 4, Scene.ALIGN_LEFT, WHITE, when {
+            google == null -> formatDistance(dist)
+            google.arrived -> Str.arrivedShort
+            else -> shorten(google.distance.ifBlank { Str.now }, 9)
+        }))
         val road = when {
+            google != null -> google.road
             lastLeg -> Str.lastLeg
             joining -> Str.toRoute
             step == null || step.type == "arrive" -> Str.destination
@@ -118,7 +124,11 @@ object SceneBuilder {
         }
         sc.labels.add(Scene.Label(88, 58, 164, 9, Scene.ALIGN_LEFT, WHITE, shorten(road, 15)))
 
-        // ---- bottom bar: arrival time, distance left
+        // ---- bottom bar: arrival time, distance left (Google's own summary in Google Maps mode)
+        if (google != null && google.summary.isNotBlank()) {
+            sc.labels.add(Scene.Label(8, 356, 240, 8, Scene.ALIGN_CENTER, MUTED, shorten(google.summary.replace("·", "-"), 26)))
+            return sc
+        }
         val left = if (lastLeg) dist else route.total - s + (target?.let { Geo.distance(route.points.last(), it) } ?: 0.0)
         val etaMs = nowMs + (route.durationS * (left / route.total).coerceIn(0.0, 1.0) * 1000).toLong()
         sc.labels.add(Scene.Label(20, 356, 110, 8, Scene.ALIGN_LEFT, WHITE, SimpleDateFormat("HH:mm", Locale.US).format(Date(etaMs))))
@@ -144,10 +154,6 @@ object SceneBuilder {
                 (ME_X + right / mpp) to (ME_Y - fwd / mpp)
             } + listOf(ME_X to ME_Y)
             for (piece in clip(pts)) if (sc.lines.size < 12) sc.addLine(AHEAD, 8, piece.take(maxOf(0, 300 - sc.pointCount())))
-        }
-        // no route ahead to draw: the space above you shows the next turn, large
-        for (poly in Maneuver.shape(g.arrow)) {
-            sc.addLine(WHITE, 14, poly.map { (x, y) -> (ME_X - 64 + x * 2.0).roundToInt() to (128 + y * 2.0).roundToInt() })
         }
         val chevron = listOf(0.0 to -16.0, 11.0 to 10.0, 0.0 to 4.0, -11.0 to 10.0, 0.0 to -16.0)
             .map { (x, y) -> (ME_X + x).roundToInt() to (ME_Y + y).roundToInt() }

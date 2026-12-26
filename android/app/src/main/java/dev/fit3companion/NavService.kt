@@ -161,8 +161,8 @@ class NavService : Service(), LocationListener {
             fix = p
             if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f) gpsHeading = loc.bearing.toDouble()
             if (trail.isEmpty() || Geo.distance(trail.last(), p) > 5) { trail.add(p); if (trail.size > 300) trail.removeAt(0) }
-            onGoogle()
-            return
+            if (NavState.destination == null) { onGoogle(); return }
+            // a destination picked in the app: our own route is drawn on the map, Google gives the directions
         }
         NavState.lastFix = p
         val r = route
@@ -259,6 +259,7 @@ class NavService : Service(), LocationListener {
         wake = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fit3companion:nav").apply { acquire(6 * 3600_000L) }
         NavState.onGmaps = { main.post { onGoogle(force = true) } }
+        NavState.destination?.let { push(SceneBuilder.idle(Str.routing, it.name.take(27))) }
         status(Str.googleWaiting)
         startGps()
         onGoogle(force = true)
@@ -267,6 +268,10 @@ class NavService : Service(), LocationListener {
 
     private fun onGoogle(force: Boolean = false) {
         if (!googleMode || !NavState.running) return
+        if (NavState.destination != null) {
+            if (route != null) onProgress(force = true)
+            return
+        }
         val g = NavState.gmaps
         val now = System.currentTimeMillis()
         if (g == null) {
@@ -305,23 +310,30 @@ class NavService : Service(), LocationListener {
         val dist = (step?.startS ?: r.total) - s
         var buzz = 0
         if (step != null && step.type != "arrive" && dist < 150 && warnedFor != step.startS) { warnedFor = step.startS; buzz = 1 }
+        val g = if (googleMode) NavState.gmaps?.takeIf { System.currentTimeMillis() - it.at < 60_000 } else null
+        if (g != null) {
+            buzz = 0
+            val key = g.arrow.name + g.road
+            if (!g.arrived && g.metres != null && g.metres < 150 && key != gWarned) { gWarned = key; buzz = 1 }
+        }
         // arrived: near the place itself; the end of the route only counts if the place is right there
         val pos = fix ?: r.pointAt(s).first
         val target = r.target
         val gap = if (target == null) 0.0 else Geo.distance(r.points.last(), target)
         val atRouteEnd = r.total - s < 25
         val lastLeg = atRouteEnd && gap > 30 && !NavState.simulate
-        if (!arrived && ((target != null && Geo.distance(pos, target) < 30) || (atRouteEnd && !lastLeg))) { arrived = true; buzz = 4 }
+        if (!arrived && ((target != null && Geo.distance(pos, target) < 30) || (atRouteEnd && !lastLeg) || g?.arrived == true)) { arrived = true; buzz = 4 }
         val now = System.currentTimeMillis()
         if (!force && buzz == 0 && now - lastScene < 2000) return
         lastScene = now
         val scene = if (arrived) SceneBuilder.idle(Str.arrived, NavState.destination?.name?.take(27) ?: "")
-        else SceneBuilder.nav(r, s, gpsHeading ?: r.bearingAt(s), step, now, fix, if (joinS >= 0) joinS else null, lastLeg)
+        else SceneBuilder.nav(r, s, gpsHeading ?: r.bearingAt(s), step, now, fix, if (joinS >= 0) joinS else null, lastLeg, g)
         if (buzz != 0) { vibSeq = (vibSeq + 1) and 0xFF; scene.vibId = buzz }
         scene.vibSeq = vibSeq
         push(scene)
         val text = when {
             arrived -> Str.arrived
+            g != null -> listOf(g.distance, g.road).filter { it.isNotBlank() }.joinToString(" · ")
             lastLeg && target != null -> Str.inDistance(Str.lastLeg, SceneBuilder.formatDistance(Geo.distance(pos, target)))
             else -> Str.inDistance(step?.let { Maneuver.text(it) } ?: Str.destination, SceneBuilder.formatDistance(dist))
         }

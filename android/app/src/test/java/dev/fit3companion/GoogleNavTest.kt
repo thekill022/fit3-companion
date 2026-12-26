@@ -39,6 +39,15 @@ class GoogleNavTest {
         assertTrue(sc.lines.size <= 24 && sc.labels.size <= 8 && sc.pointCount() <= 400)
         File("build/scenes-id").mkdirs()
         File("build/scenes-id/google.dat").writeBytes(sc.encode(1))
+        // a place picked in the app: our route on the map, Google's instruction in the banner and at the bottom
+        val pts = ArrayList<LatLng>()
+        for (k in 0 until 12) pts.add(Geo.lerp(LatLng(-7.8000, 110.3600), LatLng(-7.8054, 110.3600), k / 12.0))
+        for (k in 0..8) pts.add(Geo.lerp(LatLng(-7.8054, 110.3600), LatLng(-7.8054, 110.3636), k / 8.0))
+        val r = Route(pts, listOf(Step(0.0, "depart", "straight", 0, ""), Step(600.0, "turn", "left", 0, "Jl. Brawijaya")), 120.0)
+        val s = r.cum[12] - 250
+        val withRoute = SceneBuilder.nav(r, s, r.bearingAt(s), r.nextStep(s), 1_700_000_000_000L, google = g)
+        assertTrue(withRoute.labels.any { it.text.startsWith("12 mnt") })
+        File("build/scenes-id/google-route.dat").writeBytes(withRoute.encode(1))
         Str.id = false
     }
 }
