@@ -24,14 +24,8 @@ TEAL = (38, 196, 170)
 MINT = (120, 236, 208)
 
 TEXT = {
-    "en": dict(head=["Directions on your wrist.", "Free. Open source."],
-               sub="Eyes on the road, the turn on your Galaxy Fit3.",
-               chips=[["Route map", "Turn arrows"], ["Buzz before turns", "Phone in your pocket"]],
-               foot="For Galaxy Fit3 with fit3-toolkit"),
-    "id": dict(head=["Arah di pergelangan.", "Gratis. Open source."],
-               sub="Mata ke jalan, belokan di Galaxy Fit3.",
-               chips=[["Peta rute", "Panah belokan"], ["Getar sebelum belok", "HP di kantong"]],
-               foot="Untuk Galaxy Fit3 dengan fit3-toolkit"),
+    "en": dict(sub="Free navigation app for the Galaxy Fit3.", foot="Needs fit3-toolkit on the watch"),
+    "id": dict(sub="Aplikasi navigasi gratis untuk Galaxy Fit3.", foot="Butuh fit3-toolkit di jam"),
 }
 
 
@@ -159,38 +153,19 @@ def centered(d, y, text, font, fill, shadow=True):
     d.text((x, s(y)), text, font=font, fill=fill)
 
 
-def chip_row(d, y, items):
-    f = mb.SEMI(s(32))
-    widths = [d.textlength(t, font=f) + s(48) for t in items]
-    gap = s(16)
-    x = (s(W) - sum(widths) - gap * (len(items) - 1)) / 2
-    for t, cw in zip(items, widths):
-        d.rounded_rectangle((x, s(y), x + cw, s(y + 60)), radius=s(30), fill=(10, 14, 30, 150),
-                            outline=(255, 255, 255, 90), width=s(2))
-        d.text((x + s(24), s(y + 9)), t, font=f, fill=WHITE)
-        x += cw + gap
-
-
 def story(lang):
     t = TEXT[lang]
     mb.SC = SCENES if lang == "en" or not os.path.isdir(SCENES + "-id") else SCENES + "-id"
     img = scene_behind()
     d = ImageDraw.Draw(img, "RGBA")
 
-    # brand
-    icon = Image.open(os.path.join(HERE, "..", "watch", "icon.png")).convert("RGBA").resize((s(62), s(62)), Image.LANCZOS)
-    f = mb.SEMI(s(40))
-    tw = d.textlength("Fit3 Companion", font=f)
-    x = (s(W) - (s(62) + s(18) + tw)) / 2
-    img.paste(icon, (int(x), s(240)), icon)
-    d.text((x + s(80), s(242)), "Fit3 Companion", font=f, fill=WHITE)
-
-    # headline, the free and open-source line in mint
-    centered(d, 336, t["head"][0], mb.BOLD(s(80)), WHITE)
-    centered(d, 436, t["head"][1], mb.BOLD(s(80)), MINT)
-    centered(d, 552, t["sub"], mb.REG(s(38)), SOFT)
-    chip_row(d, 636, t["chips"][0])
-    chip_row(d, 712, t["chips"][1])
+    # the app: icon, name, one line on what it is
+    icon = Image.open(os.path.join(HERE, "..", "watch", "icon.png")).convert("RGBA").resize((s(132), s(132)), Image.LANCZOS)
+    img.paste(icon, ((s(W) - s(132)) // 2, s(258)), icon)
+    d = ImageDraw.Draw(img, "RGBA")
+    centered(d, 410, "Fit3 Companion", mb.BOLD(s(104)), WHITE)
+    centered(d, 534, "App", mb.BOLD(s(104)), MINT)
+    centered(d, 704, t["sub"], mb.REG(s(40)), SOFT)
 
     floating(img, mb.watch(mb.screen("near-left"), 0.92 * SS))
     d = ImageDraw.Draw(img, "RGBA")
