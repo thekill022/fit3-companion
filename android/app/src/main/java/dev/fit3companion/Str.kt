@@ -20,22 +20,7 @@ object Str {
     val finishedBody get() = t("Pick a new place on the phone", "Pilih tujuan baru di HP")
     val arrived get() = t("You have arrived", "Tiba di tujuan")
     val destination get() = t("Destination", "Tujuan")
-    val googleTitle get() = t("Google Maps mode", "Mode Google Maps")
-    val googleStart get() = t("Start navigation in Google Maps", "Mulai navigasi di Google Maps")
-    val googleStartAgain get() = t("Start a new trip in Google Maps", "Mulai rute baru di Google Maps")
-    val googleWaiting get() = t("Waiting for Google Maps navigation...", "Menunggu navigasi Google Maps...")
-    val arrivedShort get() = t("Arrived", "Tiba")
-    val now get() = t("Now", "Sekarang")
-    val modeOwn get() = t("Own route", "Rute sendiri")
-    val modeGoogle get() = t("Google Maps", "Google Maps")
-    val googleHow get() = t(
-        "In Google Maps: open the place → Share → Fit3 Companion, then tap Start in Google Maps. Google gives the turns, distance and arrival; the watch also draws the route line.",
-        "Di Google Maps: buka tempatnya → Bagikan → Fit3 Companion, lalu tekan Mulai di Google Maps. Belokan, jarak, dan status tiba dari Google; jam juga menggambar garis rutenya.")
     val clear get() = t("✕ Clear", "✕ Hapus")
-    val startGoogle get() = t("Start in Google Maps", "Mulai di Google Maps")
-    val allowAccess get() = t(
-        "Allow notification access for Fit3 Companion. If Android says it is restricted: App info → ⋮ → Allow restricted settings, then try again. Google Maps notifications must be on.",
-        "Izinkan akses notifikasi untuk Fit3 Companion. Kalau Android bilang dibatasi: Info aplikasi → ⋮ → Izinkan setelan terbatas, lalu coba lagi. Notifikasi Google Maps harus menyala.")
     val toRoute get() = t("Go to the route", "Menuju jalur")
     val lastLeg get() = t("Place, straight", "Tujuan, lurus")
     val testRoad get() = t("Example St", "Jl. Contoh")

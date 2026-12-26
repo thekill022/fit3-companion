@@ -35,17 +35,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Google Maps mode: reads Google Maps' navigation notification (user grants "Notification access") -->
-        <service
-            android:name=".GoogleListener"
-            android:exported="true"
-            android:label="Fit3 Companion"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
         <service
             android:name=".NavService"
             android:exported="false"

@@ -49,8 +49,6 @@ class MainActivity : Activity() {
     private lateinit var simulate: Switch
     private lateinit var startStop: TextView
     private lateinit var battery: TextView
-    private lateinit var modeOwn: TextView
-    private lateinit var modeGoogle: TextView
     private lateinit var destTitle: TextView
     private lateinit var clear: TextView
     private lateinit var searchBox: LinearLayout
@@ -147,20 +145,6 @@ class MainActivity : Activity() {
             setOnClickListener { askBatteryExemption() }
         }
         col.add(battery, 14)
-
-        // mode: our own route (OpenStreetMap) or Google Maps' directions
-        val modes = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; background = round(CARD, 14); setPadding(dp(4), dp(4), dp(4), dp(4))
-        }
-        fun modeButton(label: String, google: Boolean) = text(15f, TEXT, bold = true).apply {
-            text = label; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(10)); isClickable = true
-            setOnClickListener { setMode(google) }
-        }
-        modeOwn = modeButton(Str.modeOwn, false)
-        modeGoogle = modeButton(Str.modeGoogle, true)
-        modes.addView(modeOwn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        modes.addView(modeGoogle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        col.add(modes, 18)
 
         // destination card with the big start button
         val dest = card()
@@ -260,47 +244,7 @@ class MainActivity : Activity() {
         simulate.isChecked = NavState.simulate
         startStop.text = if (NavState.running) Str.stop else Str.start
         startStop.background = pressable(if (NavState.running) DANGER else if (d == null) FIELD else ACCENT, 16)
-
-        // the mode switch, and the Google Maps mode's own card
-        val google = Prefs.google(this)
-        modeOwn.background = if (google) null else round(ACCENT, 11)
-        modeGoogle.background = if (google) round(ACCENT, 11) else null
-        modeOwn.setTextColor(if (google) MUTED else Color.WHITE)
-        modeGoogle.setTextColor(if (google) Color.WHITE else MUTED)
-        simulate.visibility = if (google) View.GONE else View.VISIBLE
-        (query.parent as View).visibility = if (google) View.GONE else View.VISIBLE   // Google mode: places come by Share
         clear.visibility = if (d != null && !NavState.running) View.VISIBLE else View.GONE
-        if (google) {
-            destTitle.text = Str.googleTitle
-            if (!GoogleListener.granted(this)) {
-                destName.text = Str.googleTitle
-                destName.setTextColor(TEXT)
-                destAddr.text = Str.allowAccess
-                destAddr.maxLines = 8
-                destAddr.visibility = View.VISIBLE
-            } else if (d == null) {
-                // Google Maps mode starts from a place shared from Google Maps
-                destName.text = Str.noDest
-                destAddr.text = Str.googleHow
-                destAddr.maxLines = 8
-                destAddr.visibility = View.VISIBLE
-            }
-            startStop.text = if (NavState.running) Str.stop else Str.startGoogle
-            startStop.background = pressable(if (NavState.running) DANGER else if (d == null) FIELD else ACCENT, 16)
-        } else {
-            destTitle.text = Str.destTitle
-        }
-    }
-
-    private fun setMode(google: Boolean) {
-        if (NavState.running && google != Prefs.google(this)) {
-            startService(Intent(this, NavService::class.java).setAction(NavService.ACTION_STOP))
-        }
-        if (!NavState.running && google != Prefs.google(this)) clearDestination()   // a fresh choice in the other mode
-        Prefs.setGoogle(this, google)
-        NavState.google = google
-        if (google && !GoogleListener.granted(this)) askNotificationAccess()
-        refresh()
     }
 
     private fun clearDestination() {
@@ -309,10 +253,6 @@ class MainActivity : Activity() {
         NavState.status = Str.ready
         refresh()
         if (query.text.isEmpty()) showRecent()
-    }
-
-    private fun askNotificationAccess() {
-        try { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) {}
     }
 
     // ---- search ----
@@ -442,26 +382,6 @@ class MainActivity : Activity() {
     private fun toggle() {
         if (NavState.running) {
             startService(Intent(this, NavService::class.java).setAction(NavService.ACTION_STOP))
-            return
-        }
-        if (Prefs.google(this)) {
-            // Google Maps mode: a place shared from Google Maps, and notification access
-            if (NavState.destination == null) { NavState.status = Str.shareBack; refresh(); return }
-            if (!GoogleListener.granted(this)) { askNotificationAccess(); return }
-            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { askPermissions(); return }
-            askBatteryExemption()
-            val i = Intent(this, NavService::class.java)
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
-            // Google Maps navigates to the shared place, the watch also draws the route
-            NavState.destination?.let { d ->
-                // a place shared from Google Maps: Google's own name and address, so Google finds the exact place;
-                // otherwise (found in OpenStreetMap) the point
-                val q = if (d.query.isNotBlank()) android.net.Uri.encode(d.query)
-                    else String.format(java.util.Locale.US, "%.6f,%.6f", d.pos.lat, d.pos.lng)
-                val nav = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=$q"))
-                    .setPackage(GoogleListener.MAPS)
-                try { startActivity(nav) } catch (_: Exception) {}
-            }
             return
         }
         if (NavState.destination == null) { NavState.status = Str.pickFirst; refresh(); query.requestFocus(); return }
