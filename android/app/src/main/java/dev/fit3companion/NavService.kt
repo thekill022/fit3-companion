@@ -157,7 +157,8 @@ class NavService : Service(), LocationListener {
         fix = p
         joinS = along
         if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f) gpsHeading = loc.bearing.toDouble()
-        if (off > 45 && loc.accuracy < 35) {
+        val nearEnd = r.total - s < 60          // walking from the end of the road to the place: not lost
+        if (off > 45 && loc.accuracy < 35 && !nearEnd) {
             offRoute++
             if (offRoute >= 3 && System.currentTimeMillis() - lastReroute > 15000) { fetchRoute(p); return }
         } else {
@@ -236,16 +237,26 @@ class NavService : Service(), LocationListener {
         val dist = (step?.startS ?: r.total) - s
         var buzz = 0
         if (step != null && step.type != "arrive" && dist < 150 && warnedFor != step.startS) { warnedFor = step.startS; buzz = 1 }
-        if (!arrived && r.total - s < 25) { arrived = true; buzz = 4 }
+        // arrived: near the place itself; the end of the route only counts if the place is right there
+        val pos = fix ?: r.pointAt(s).first
+        val target = r.target
+        val gap = if (target == null) 0.0 else Geo.distance(r.points.last(), target)
+        val atRouteEnd = r.total - s < 25
+        val lastLeg = atRouteEnd && gap > 30 && !NavState.simulate
+        if (!arrived && ((target != null && Geo.distance(pos, target) < 30) || (atRouteEnd && !lastLeg))) { arrived = true; buzz = 4 }
         val now = System.currentTimeMillis()
         if (!force && buzz == 0 && now - lastScene < 2000) return
         lastScene = now
         val scene = if (arrived) SceneBuilder.idle(Str.arrived, NavState.destination?.name?.take(27) ?: "")
-        else SceneBuilder.nav(r, s, gpsHeading ?: r.bearingAt(s), step, now, fix, if (joinS >= 0) joinS else null)
+        else SceneBuilder.nav(r, s, gpsHeading ?: r.bearingAt(s), step, now, fix, if (joinS >= 0) joinS else null, lastLeg)
         if (buzz != 0) { vibSeq = (vibSeq + 1) and 0xFF; scene.vibId = buzz }
         scene.vibSeq = vibSeq
         push(scene)
-        val text = if (arrived) Str.arrived else Str.inDistance(step?.let { Maneuver.text(it) } ?: Str.destination, SceneBuilder.formatDistance(dist))
+        val text = when {
+            arrived -> Str.arrived
+            lastLeg && target != null -> Str.inDistance(Str.lastLeg, SceneBuilder.formatDistance(Geo.distance(pos, target)))
+            else -> Str.inDistance(step?.let { Maneuver.text(it) } ?: Str.destination, SceneBuilder.formatDistance(dist))
+        }
         status(text)
         updateNotification(text)
         if (arrived) main.postDelayed({ stopSelf() }, 15000)

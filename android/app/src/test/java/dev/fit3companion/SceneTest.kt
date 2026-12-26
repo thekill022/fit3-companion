@@ -42,6 +42,12 @@ class SceneTest {
             val join = SceneBuilder.nav(r, 0.0, 0.0, r.nextStep(0.0), 1_700_000_000_000L, me, js)
             assertTrue("join: points right", join.lines.size <= 24 && join.labels.any { it.text == Str.toRoute })
             File(out, "join.dat").writeBytes(join.encode(1))
+            // the place is 120 m past the end of the road (an alley not in OpenStreetMap); you stand at the end
+            val r2 = route().also { it.target = LatLng(-7.8099, 110.3647) }
+            val end = r2.points.last()
+            val last = SceneBuilder.nav(r2, r2.total, 180.0, null, 1_700_000_000_000L, end, r2.total, lastLeg = true)
+            assertTrue("last leg: points to the place", last.labels.any { it.text == Str.lastLeg })
+            File(out, "last-leg.dat").writeBytes(last.encode(1))
             File(out, "test.dat").writeBytes(TestScene.build().encode(1))
             File(out, "idle.dat").writeBytes(SceneBuilder.idle(Str.routing, "Pantai Parangtritis").encode(1))
         }

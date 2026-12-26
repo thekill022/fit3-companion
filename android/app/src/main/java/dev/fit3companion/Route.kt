@@ -16,6 +16,9 @@ data class Step(
 )
 
 class Route(val points: List<LatLng>, val steps: List<Step>, val durationS: Double) {
+    /** the place itself; the route ends on the nearest road, which can be some way off */
+    var target: LatLng? = null
+
     /** cum[i] = metres from points[0] to points[i] */
     val cum: DoubleArray = DoubleArray(points.size).also { c ->
         for (i in 1 until points.size) c[i] = c[i - 1] + Geo.distance(points[i - 1], points[i])
@@ -103,7 +106,7 @@ class Route(val points: List<LatLng>, val steps: List<Step>, val durationS: Doub
                     name = st.optString("name").ifEmpty { st.optString("ref") },
                 )
             }
-            return Route(pts, steps, route.optDouble("duration", 0.0))
+            return Route(pts, steps, route.optDouble("duration", 0.0)).also { it.target = to }
         }
     }
 }

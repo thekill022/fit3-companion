@@ -21,6 +21,7 @@ object Str {
     val arrived get() = t("You have arrived", "Tiba di tujuan")
     val destination get() = t("Destination", "Tujuan")
     val toRoute get() = t("Go to the route", "Menuju jalur")
+    val lastLeg get() = t("Place, straight", "Tujuan, lurus")
     val testRoad get() = t("Example St", "Jl. Contoh")
 
     // ---- manoeuvres

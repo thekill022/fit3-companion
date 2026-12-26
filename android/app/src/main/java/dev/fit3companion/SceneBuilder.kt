@@ -41,18 +41,28 @@ object SceneBuilder {
      * me: the real GPS position (null: on the route at s); joinS: where the route is nearest to it. More than 30 m
      * away from the route, the map shows a line from you to the route and the banner points there.
      */
-    fun nav(route: Route, s: Double, heading: Double, step: Step?, nowMs: Long, me: LatLng? = null, joinS: Double? = null): Scene {
+    fun nav(route: Route, s: Double, heading: Double, step: Step?, nowMs: Long, me: LatLng? = null, joinS: Double? = null,
+            lastLeg: Boolean = false): Scene {
         val sc = Scene()
         val joinAt = if (me != null && joinS != null) route.pointAt(joinS).first else null
         val off = if (me != null && joinAt != null) Geo.distance(me, joinAt) else 0.0
-        val joining = off > 30
-        val dist = if (joining) off else (step?.startS ?: route.total) - s
+        // the road network can end before the place (an alley or a campus that is not in OpenStreetMap):
+        // past the end of the route, the banner points straight at the place
+        val target = route.target
+        val pos = me ?: route.pointAt(s).first
+        val joining = off > 30 && !lastLeg
+        val dist = when {
+            lastLeg && target != null -> Geo.distance(pos, target)
+            joining -> off
+            else -> (step?.startS ?: route.total) - s
+        }
         // backgrounds first: boxes 0..3 are drawn under the lines
         sc.rects.add(Scene.Rect(0, 0, 256, MAP_TOP, BANNER))
         sc.rects.add(Scene.Rect(0, MAP_BOTTOM, 256, Scene.H - MAP_BOTTOM, BOTTOM))
 
         // ---- map (drawn first: the banner and the bottom bar are separate boxes, nothing overlaps)
         val mpp = when {             // metres per pixel: zoom in near the turn
+            lastLeg -> maxOf(1.0, dist / 80)         // keep the place on the screen
             dist < 150 -> 1.0
             dist < 400 -> 2.0
             dist < 1200 -> 3.5
@@ -78,7 +88,11 @@ object SceneBuilder {
             dot(sc, screen(joinAt), WHITE, 14)
         }
         if (!joining && step != null && step.type != "arrive") dot(sc, screen(route.pointAt(step.startS).first), WHITE, 16)
-        dot(sc, screen(route.points.last()), DEST, 16)
+        if (target != null && Geo.distance(route.points.last(), target) > 20) {
+            // from the end of the road to the place itself: a thin white line
+            for (piece in clip(listOf(screen(route.points.last()), screen(target)))) sc.addLine(WHITE, 4, piece)
+            dot(sc, screen(target), DEST, 16)
+        } else dot(sc, screen(route.points.last()), DEST, 16)
         val chevron = listOf(0.0 to -16.0, 11.0 to 10.0, 0.0 to 4.0, -11.0 to 10.0, 0.0 to -16.0)
             .map { (x, y) -> (ME_X + x).roundToInt() to (ME_Y + y).roundToInt() }
         sc.addLine(Scene.rgb(0, 0, 0), 9, chevron)               // dark outline under the chevron
@@ -86,6 +100,7 @@ object SceneBuilder {
 
         // ---- banner: arrow, distance, road
         val arrow = when {
+            lastLeg && target != null -> Maneuver.towards(Geo.bearing(pos, target) - heading)
             joining && joinAt != null && me != null -> Maneuver.towards(Geo.bearing(me, joinAt) - heading)
             step == null -> Arrow.ARRIVE
             else -> Maneuver.arrow(step)
@@ -95,6 +110,7 @@ object SceneBuilder {
         }
         sc.labels.add(Scene.Label(88, 12, 160, 4, Scene.ALIGN_LEFT, WHITE, formatDistance(dist)))
         val road = when {
+            lastLeg -> Str.lastLeg
             joining -> Str.toRoute
             step == null || step.type == "arrive" -> Str.destination
             step.name.isNotBlank() -> step.name
@@ -103,7 +119,7 @@ object SceneBuilder {
         sc.labels.add(Scene.Label(88, 58, 164, 9, Scene.ALIGN_LEFT, WHITE, shorten(road, 15)))
 
         // ---- bottom bar: arrival time, distance left
-        val left = route.total - s
+        val left = if (lastLeg) dist else route.total - s + (target?.let { Geo.distance(route.points.last(), it) } ?: 0.0)
         val etaMs = nowMs + (route.durationS * (left / route.total).coerceIn(0.0, 1.0) * 1000).toLong()
         sc.labels.add(Scene.Label(20, 356, 110, 8, Scene.ALIGN_LEFT, WHITE, SimpleDateFormat("HH:mm", Locale.US).format(Date(etaMs))))
         sc.labels.add(Scene.Label(126, 356, 110, 8, Scene.ALIGN_RIGHT, MUTED, formatDistance(left)))
