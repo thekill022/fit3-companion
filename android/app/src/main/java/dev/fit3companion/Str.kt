@@ -20,6 +20,7 @@ object Str {
     val finishedBody get() = t("Pick a new place on the phone", "Pilih tujuan baru di HP")
     val arrived get() = t("You have arrived", "Tiba di tujuan")
     val destination get() = t("Destination", "Tujuan")
+    val toRoute get() = t("Go to the route", "Menuju jalur")
     val testRoad get() = t("Example St", "Jl. Contoh")
 
     // ---- manoeuvres

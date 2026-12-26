@@ -22,6 +22,21 @@ object Maneuver {
         }
     }
 
+    /** the arrow for a turn of `deg` degrees relative to where you face (to reach the route when off it) */
+    fun towards(deg: Double): Arrow {
+        val d = ((deg % 360) + 540) % 360 - 180          // -180..180, right positive
+        return when {
+            d > 150 || d < -150 -> Arrow.UTURN
+            d > 100 -> Arrow.SHARP_RIGHT
+            d > 45 -> Arrow.RIGHT
+            d > 15 -> Arrow.SLIGHT_RIGHT
+            d < -100 -> Arrow.SHARP_LEFT
+            d < -45 -> Arrow.LEFT
+            d < -15 -> Arrow.SLIGHT_LEFT
+            else -> Arrow.STRAIGHT
+        }
+    }
+
     fun text(step: Step): String {
         if (step.type == "arrive") return Str.arrived
         if (arrow(step) == Arrow.ROUNDABOUT) return if (step.exit > 0) Str.roundaboutExit(step.exit) else Str.roundabout

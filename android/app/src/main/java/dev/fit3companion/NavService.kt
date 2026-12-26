@@ -64,6 +64,9 @@ class NavService : Service(), LocationListener {
     private var arrived = false
     private var lastPushed: Scene? = null
     private var lastPushAt = 0L
+    private var fix: LatLng? = null       // the real GPS position (null in the simulation: then it is on the route)
+    private var joinS = -1.0             // nearest point of the route to the fix, metres along it
+    private var gpsHeading: Double? = null
 
     /** Resends the last scene every 4 s even when nothing moves (no GPS fix indoors, phone in a pocket),
      *  so the watch knows the phone is still there and keeps its screen on. */
@@ -131,6 +134,9 @@ class NavService : Service(), LocationListener {
         val r = route
         if (r == null) { if (!rerouting) fetchRoute(p); return }
         val (along, off) = r.locate(p, index) ?: return
+        fix = p
+        joinS = along
+        if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1.5f) gpsHeading = loc.bearing.toDouble()
         if (off > 45 && loc.accuracy < 35) {
             offRoute++
             if (offRoute >= 3 && System.currentTimeMillis() - lastReroute > 15000) { fetchRoute(p); return }
@@ -156,7 +162,7 @@ class NavService : Service(), LocationListener {
             try {
                 val r = Route.fetch(from, dest.pos)
                 main.post {
-                    route = r; s = 0.0; index = -1; offRoute = 0; rerouting = false; warnedFor = -1.0
+                    route = r; s = 0.0; index = -1; offRoute = 0; rerouting = false; warnedFor = -1.0; joinS = -1.0
                     r.locate(from, -1)?.let { s = it.first; index = r.pointAt(s).second }
                     status(Str.routeSummary(SceneBuilder.formatDistance(r.total), (r.durationS / 60).toInt()))
                     onProgress(force = true)
@@ -215,7 +221,7 @@ class NavService : Service(), LocationListener {
         if (!force && buzz == 0 && now - lastScene < 2000) return
         lastScene = now
         val scene = if (arrived) SceneBuilder.idle(Str.arrived, NavState.destination?.name?.take(27) ?: "")
-        else SceneBuilder.nav(r, s, r.bearingAt(s), step, now)
+        else SceneBuilder.nav(r, s, gpsHeading ?: r.bearingAt(s), step, now, fix, if (joinS >= 0) joinS else null)
         if (buzz != 0) { vibSeq = (vibSeq + 1) and 0xFF; scene.vibId = buzz }
         scene.vibSeq = vibSeq
         push(scene)

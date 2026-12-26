@@ -36,6 +36,12 @@ class SceneTest {
                 assertTrue("$name: ${sc.lines.size} lines, ${sc.pointCount()} points", sc.lines.size <= 24 && sc.pointCount() <= 400 && sc.labels.size <= 8)
                 File(out, "$name.dat").writeBytes(bytes)
             }
+            // standing in a car park 90 m west of the route, facing north: the route is to the right
+            val me = LatLng(-7.8012, 110.3592)
+            val js = r.locate(me, -1)!!.first
+            val join = SceneBuilder.nav(r, 0.0, 0.0, r.nextStep(0.0), 1_700_000_000_000L, me, js)
+            assertTrue("join: points right", join.lines.size <= 24 && join.labels.any { it.text == Str.toRoute })
+            File(out, "join.dat").writeBytes(join.encode(1))
             File(out, "test.dat").writeBytes(TestScene.build().encode(1))
             File(out, "idle.dat").writeBytes(SceneBuilder.idle(Str.routing, "Pantai Parangtritis").encode(1))
         }

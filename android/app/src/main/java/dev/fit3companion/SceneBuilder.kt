@@ -37,9 +37,16 @@ object SceneBuilder {
         return sc
     }
 
-    fun nav(route: Route, s: Double, heading: Double, step: Step?, nowMs: Long): Scene {
+    /**
+     * me: the real GPS position (null: on the route at s); joinS: where the route is nearest to it. More than 30 m
+     * away from the route, the map shows a line from you to the route and the banner points there.
+     */
+    fun nav(route: Route, s: Double, heading: Double, step: Step?, nowMs: Long, me: LatLng? = null, joinS: Double? = null): Scene {
         val sc = Scene()
-        val dist = (step?.startS ?: route.total) - s
+        val joinAt = if (me != null && joinS != null) route.pointAt(joinS).first else null
+        val off = if (me != null && joinAt != null) Geo.distance(me, joinAt) else 0.0
+        val joining = off > 30
+        val dist = if (joining) off else (step?.startS ?: route.total) - s
         // backgrounds first: boxes 0..3 are drawn under the lines
         sc.rects.add(Scene.Rect(0, 0, 256, MAP_TOP, BANNER))
         sc.rects.add(Scene.Rect(0, MAP_BOTTOM, 256, Scene.H - MAP_BOTTOM, BOTTOM))
@@ -51,10 +58,10 @@ object SceneBuilder {
             dist < 1200 -> 3.5
             else -> 6.0
         }
-        val me = route.pointAt(s).first
+        val centre = me ?: route.pointAt(s).first
         val h = Math.toRadians(heading)
         fun screen(p: LatLng): Pair<Double, Double> {
-            val (x, y) = Geo.toLocal(me, p)
+            val (x, y) = Geo.toLocal(centre, p)
             val fwd = x * sin(h) + y * cos(h)
             val right = x * cos(h) - y * sin(h)
             return (ME_X + right / mpp) to (ME_Y - fwd / mpp)
@@ -64,8 +71,13 @@ object SceneBuilder {
         val ahead = polyline(route, s, s + reach).map(::screen)
         // leave room for the arrow (up to 4 lines), the dots and the chevron: route pieces get 16 lines, 330 points
         for (piece in clip(behind)) if (sc.lines.size < 6) sc.addLine(BEHIND, 7, piece.take(maxOf(0, 120 - sc.pointCount())))
-        for (piece in clip(ahead)) if (sc.lines.size < 16) sc.addLine(AHEAD, 10, piece.take(maxOf(0, 330 - sc.pointCount())))
-        if (step != null && step.type != "arrive") dot(sc, screen(route.pointAt(step.startS).first), WHITE, 16)
+        for (piece in clip(ahead)) if (sc.lines.size < (if (joining) 15 else 16)) sc.addLine(AHEAD, 10, piece.take(maxOf(0, 330 - sc.pointCount())))
+        if (joining && joinAt != null) {
+            // from you to the route: a thin white line, clipped to the map, and a ring where you join
+            for (piece in clip(listOf(ME_X to ME_Y, screen(joinAt)))) sc.addLine(WHITE, 4, piece)
+            dot(sc, screen(joinAt), WHITE, 14)
+        }
+        if (!joining && step != null && step.type != "arrive") dot(sc, screen(route.pointAt(step.startS).first), WHITE, 16)
         dot(sc, screen(route.points.last()), DEST, 16)
         val chevron = listOf(0.0 to -16.0, 11.0 to 10.0, 0.0 to 4.0, -11.0 to 10.0, 0.0 to -16.0)
             .map { (x, y) -> (ME_X + x).roundToInt() to (ME_Y + y).roundToInt() }
@@ -73,12 +85,17 @@ object SceneBuilder {
         sc.addLine(ME, 5, chevron)
 
         // ---- banner: arrow, distance, road
-        val arrow = if (step == null) Arrow.ARRIVE else Maneuver.arrow(step)
+        val arrow = when {
+            joining && joinAt != null && me != null -> Maneuver.towards(Geo.bearing(me, joinAt) - heading)
+            step == null -> Arrow.ARRIVE
+            else -> Maneuver.arrow(step)
+        }
         for (poly in Maneuver.shape(arrow)) {
             sc.addLine(WHITE, 7, poly.map { (x, y) -> (14 + x * 1.05).roundToInt() to (16 + y * 1.05).roundToInt() })
         }
         sc.labels.add(Scene.Label(88, 12, 160, 4, Scene.ALIGN_LEFT, WHITE, formatDistance(dist)))
         val road = when {
+            joining -> Str.toRoute
             step == null || step.type == "arrive" -> Str.destination
             step.name.isNotBlank() -> step.name
             else -> Maneuver.text(step)

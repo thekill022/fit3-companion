@@ -31,4 +31,11 @@ class PlacesTest {
         assertEquals("Teknologi Informasi UMY", Places.latinName("Teknologi Informasi UMY ꧋ꦠꦼꦏ꧀ꦤꦺꦴꦭꦺꦴꦒꦶ"))
         assertEquals("Café Ñ", Places.latinName("Café Ñ"))
     }
+
+    @Test fun sharedRouteGivesTheDestination() {
+        // a route shared from Google Maps: from you to a place, with the stops' coordinates in the data part
+        val dir = "https://www.google.com/maps/dir/-7.78,110.36/Ayam+Pedas/@-7.79,110.35,15z/data=!3m1!4b1!4m9!4m8!1m1!4e1!1m5!1m1!1s0x2e7a:0x1!2m2!1d110.3456!2d-7.7712"
+        assertEquals(LatLng(-7.7712, 110.3456), Places.coords(dir))
+        assertEquals(LatLng(-7.80, 110.33), Places.coords("https://www.google.com/maps/dir/-7.78,110.36/-7.80,110.33/"))
+    }
 }

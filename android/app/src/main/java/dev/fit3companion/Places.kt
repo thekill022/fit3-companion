@@ -187,6 +187,19 @@ https://maps.app.goo.gl/..."): follows the link and reads the
     /** "!3d-8.02!4d110.33" (a place), "@-8.02,110.33" (the map view), "q=-8.02,110.33", "geo:-8.02,110.33" */
     fun coords(s: String): LatLng? {
         val num = "(-?\\d{1,3}\\.\\d+)"
+        fun ok(lat: Double, lng: Double) = lat in -90.0..90.0 && lng in -180.0..180.0
+        // a shared route ("/maps/dir/..."): its last stop is the destination, either "!1d<lng>!2d<lat>" in the data
+        // part, or "/<lat>,<lng>" in the path
+        if (s.contains("/maps/dir/")) {
+            Regex("!1d$num!2d$num").findAll(s).lastOrNull()?.let { m ->
+                val lng = m.groupValues[1].toDouble(); val lat = m.groupValues[2].toDouble()
+                if (ok(lat, lng)) return LatLng(lat, lng)
+            }
+            Regex("/$num,\\s*$num(?=/|$|\\?)").findAll(s.substringBefore("/data=").substringBefore("/@")).lastOrNull()?.let { m ->
+                val lat = m.groupValues[1].toDouble(); val lng = m.groupValues[2].toDouble()
+                if (ok(lat, lng)) return LatLng(lat, lng)
+            }
+        }
         val patterns = listOf(
             Regex("!3d$num!4d$num"),
             Regex("[?&](?:q|query|destination|daddr|ll)=$num,\\s*$num"),
