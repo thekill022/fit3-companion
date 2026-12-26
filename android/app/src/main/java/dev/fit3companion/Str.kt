@@ -69,7 +69,9 @@ object Str {
     val shareTip get() = t("Tip: in Google Maps, open a place → Share → Fit3 Companion", "Tips: di Google Maps buka tempat → Bagikan → Fit3 Companion")
     fun searchInGoogle(q: String) = t("Not there? Search \"$q\" in Google Maps →", "Tidak ada? Cari \"$q\" di Google Maps →")
     val shareBack get() = t("In Google Maps: open the place → Share → Fit3 Companion", "Di Google Maps: buka tempatnya → Bagikan → Fit3 Companion")
-    fun approxAddress(a: String) = t("≈ from the address: $a", "≈ perkiraan dari alamat: $a")
+    val approxWarn get() = t(
+        "Approximate point: Google did not send coordinates and the place is not in OpenStreetMap, so this is its street or village; it can be off by up to a few km. For the exact point: tap here, long-press the place in Google Maps (Dropped pin) → Share → Fit3 Companion.",
+        "Titik perkiraan: Google tidak mengirim koordinat dan tempat ini tidak ada di OpenStreetMap, jadi ini titik jalan/kelurahannya; bisa meleset sampai beberapa km. Untuk titik tepat: ketuk di sini, tekan lama tempatnya di Google Maps (Pin dijatuhkan) → Bagikan → Fit3 Companion.")
     val recent get() = t("Recent", "Terakhir")
     val destTitle get() = t("Destination", "Tujuan")
     val noDest get() = t("Not set yet", "Belum dipilih")

@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var linkText: TextView
     private lateinit var destName: TextView
     private lateinit var destAddr: TextView
+    private lateinit var approx: TextView
     private lateinit var query: EditText
     private lateinit var results: LinearLayout
     private lateinit var simulate: Switch
@@ -148,6 +149,12 @@ class MainActivity : Activity() {
         dest.add(destName, 4)
         destAddr = text(13f, MUTED).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         dest.add(destAddr, 2)
+        approx = text(13f, Color.WHITE).apply {
+            text = Str.approxWarn; background = pressable(Color.rgb(150, 70, 20), 12)
+            setPadding(dp(12), dp(10), dp(12), dp(10)); isClickable = true
+            setOnClickListener { NavState.destination?.let { openInGoogle(it.name + ", " + it.address) } }
+        }
+        dest.add(approx, 10)
         status = text(14f, ACCENT)
         dest.add(status, 10)
         startStop = text(17f, Color.WHITE, bold = true).apply {
@@ -213,6 +220,7 @@ class MainActivity : Activity() {
         destName.setTextColor(if (d == null) MUTED else TEXT)
         destAddr.text = d?.address.orEmpty()
         destAddr.visibility = if (d?.address.isNullOrBlank()) View.GONE else View.VISIBLE
+        approx.visibility = if (d?.approx == true) View.VISIBLE else View.GONE
         simulate.isChecked = NavState.simulate
         startStop.text = if (NavState.running) Str.stop else Str.start
         startStop.background = pressable(if (NavState.running) DANGER else if (d == null) FIELD else ACCENT, 16)
@@ -270,15 +278,19 @@ class MainActivity : Activity() {
         val q = query.text.toString().trim()
         text = Str.searchInGoogle(q)
         background = pressable(BG, 16); setPadding(dp(16), dp(14), dp(16), dp(14)); isClickable = true
-        setOnClickListener {
-            val maps = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(q)))
-                .setPackage("com.google.android.apps.maps")
-            try { startActivity(maps) } catch (_: Exception) {
+        setOnClickListener { openInGoogle(q) }
+    }
+
+    private fun openInGoogle(q: String) {
+        val maps = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(q)))
+            .setPackage("com.google.android.apps.maps")
+        try { startActivity(maps) } catch (_: Exception) {
+            try {
                 startActivity(Intent(Intent.ACTION_VIEW,
                     android.net.Uri.parse("https://www.google.com/maps/search/?api=1&query=" + android.net.Uri.encode(q))))
-            }
-            NavState.status = Str.shareBack; refresh()
+            } catch (_: Exception) {}
         }
+        NavState.status = Str.shareBack; refresh()
     }
 
     private fun placeRow(p: Place, near: LatLng?): View {
@@ -350,10 +362,17 @@ class MainActivity : Activity() {
             var why = ""
             val p = try { Places.fromShared(shared, n) } catch (e: Exception) { why = e.message ?: e.javaClass.simpleName; null }
             runOnUiThread {
-                if (p != null) choose(p)
+                if (p != null) choose(refine(p))
                 else { NavState.status = Str.shareFailed + if (why.isNotEmpty()) " ($why)" else ""; refresh() }
             }
         }
+    }
+
+    /** a dropped pin shared to fix an approximate destination keeps the destination's name, with the exact point */
+    private fun refine(p: Place): Place {
+        val old = NavState.destination ?: return p
+        if (!old.approx || p.approx || Geo.distance(old.pos, p.pos) > 8000) return p
+        return Place(old.name, p.pos, old.address)
     }
 
     @SuppressLint("MissingPermission")
@@ -399,13 +418,13 @@ object Recent {
     fun load(a: Activity): List<Place> =
         a.getSharedPreferences("recent", 0).getString("places", "").orEmpty().lines().mapNotNull { line ->
             val f = line.split('\t')
-            if (f.size < 4) null else Place(f[0], LatLng(f[1].toDoubleOrNull() ?: return@mapNotNull null, f[2].toDoubleOrNull() ?: return@mapNotNull null), f[3])
+            if (f.size < 4) null else Place(f[0], LatLng(f[1].toDoubleOrNull() ?: return@mapNotNull null, f[2].toDoubleOrNull() ?: return@mapNotNull null), f[3], f.getOrNull(4) == "1")
         }
 
     fun add(a: Activity, p: Place) {
         val list = listOf(p) + load(a).filter { Geo.distance(it.pos, p.pos) > 50 }
         val clean = { s: String -> s.replace('\t', ' ').replace('\n', ' ') }
         a.getSharedPreferences("recent", 0).edit().putString("places",
-            list.take(MAX).joinToString("\n") { "${clean(it.name)}\t${it.pos.lat}\t${it.pos.lng}\t${clean(it.address)}" }).apply()
+            list.take(MAX).joinToString("\n") { "${clean(it.name)}\t${it.pos.lat}\t${it.pos.lng}\t${clean(it.address)}\t${if (it.approx) 1 else 0}" }).apply()
     }
 }

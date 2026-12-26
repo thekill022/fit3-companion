@@ -12,7 +12,8 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-data class Place(val name: String, val pos: LatLng, val address: String = "")
+/** approx: only the street or village of the address was found, the point may be off by hundreds of metres */
+data class Place(val name: String, val pos: LatLng, val address: String = "", val approx: Boolean = false)
 
 /**
  * Finding the destination. Two free OpenStreetMap search engines are asked at once and merged:
@@ -164,7 +165,7 @@ https://maps.app.goo.gl/..."): follows the link and reads the
         val named = try { search(name, around) } catch (_: IOException) { emptyList() }
             .firstOrNull { p -> matchesAll(p, name) && (anchor == null || Geo.distance(p.pos, anchor.pos) < 2000) }
         if (named != null) return named.copy(name = name, address = addr.joinToString(", ").ifBlank { named.address })
-        if (anchor != null) return Place(name, anchor.pos, Str.approxAddress(addr.joinToString(", ")))
+        if (anchor != null) return Place(name, anchor.pos, addr.joinToString(", "), approx = true)
         return null
     }
 
