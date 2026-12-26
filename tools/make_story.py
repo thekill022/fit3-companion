@@ -2,8 +2,7 @@
 
     python -I tools/make_story.py android/app/build/scenes
 
-A rider's view at dusk: the road ahead, a hand on the handlebar, the Fit3 on the wrist showing a real screen from
-the app. Writes docs/promo/story-en.png and docs/promo/story-id.png. Key content stays out of the top 220 px and
+A road at dusk with the Fit3 floating over it, showing a real screen from the app. Writes docs/promo/story-en.png and docs/promo/story-id.png. Key content stays out of the top 220 px and
 the bottom 300 px, which Instagram covers with its own bars."""
 import math, os, random, sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -127,70 +126,30 @@ def shaded(layer, poly, base, dark, light_side=1):
     layer.paste(mix, (0, 0), m)
 
 
-def rider(img, watch):
-    """the rider's left hand on the left grip, seen from behind: knuckles on top of the grip, fingers over it,
-    the thumb under its inner side, the forearm down to the jacket sleeve, and the Fit3 on the wrist"""
+def floating(img, watch):
+    """the Fit3 floating over the road: a warm glow behind it, its shadow on the asphalt below"""
     w, h = img.size
-    P0 = (740.0, 1135.0)                    # middle of the knuckles, on the grip's axis
-    g = (0.988, -0.154)                     # along the grip (to the right: towards the stem)
-    a = (-0.40, 0.917)                      # along the forearm (down towards the elbow)
-    p = (0.917, 0.40)                       # across the forearm
-
-    def L(u, v):                            # hand-local to picture coordinates
-        return (P0[0] + u * g[0] + v * a[0], P0[1] + u * g[1] + v * a[1])
-
-    def arm_side(t, half, sign):
-        c = (P0[0] + t * a[0], P0[1] + t * a[1])
-        return (c[0] + sign * half * p[0], c[1] + sign * half * p[1])
-
-    lay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay)
-    # handlebar: rubber grip with a bar-end cap on the left, the chrome bar on to the stem on the right
-    g0, g1 = L(-300, 0), L(190, 0)
-    bar_end = L(1000, 0)
-    d.line(S([g1, bar_end]), fill=(78, 82, 92), width=s(50))
-    d.line(S([L(190, -14), L(1000, -14)]), fill=(168, 174, 186), width=s(10))
-    d.line(S([g0, g1]), fill=(24, 24, 28), width=s(80))
-    for k in range(26):
-        u = -290 + k * 18.8
-        d.line(S([L(u, -36), L(u + 6, 36)]), fill=(44, 44, 50), width=s(5))
-    cx, cy = L(-318, 0)
-    d.ellipse(S([(cx - 30, cy - 44), (cx + 30, cy + 44)]), fill=(120, 124, 134))
-    d.ellipse(S([(cx - 18, cy - 28), (cx + 18, cy + 28)]), fill=(176, 180, 190))
-    # thumb along the inner side, under the grip
-    d.line(S([L(95, 36), L(178, 14)]), fill=(176, 120, 84), width=s(46))
-    tx, ty = L(178, 14)
-    d.ellipse(S([(tx - 23, ty - 23), (tx + 23, ty + 23)]), fill=(186, 128, 90))
-    # forearm and the back of the hand, one skin shape
-    skin = [arm_side(t, 108 + max(0, t - 140) * 0.05, 1) for t in range(90, 970, 40)]
-    skin += [arm_side(t, 108 + max(0, t - 140) * 0.05, -1) for t in range(930, 50, -40)]
-    back = [L(-118, 40), L(-110, -15), L(-60, -34), L(60, -34), L(110, -15), L(118, 50), L(100, 112), L(84, 148)]
-    shaded(lay, skin, (200, 142, 102), (122, 80, 54))
-    shaded(lay, back + [L(-104, 150), L(-118, 100)], (204, 146, 106), (128, 84, 56))
-    d = ImageDraw.Draw(lay)
-    # fingers over the top of the grip, then the knuckles
-    for k, u in enumerate((-80, -27, 27, 80)):
-        top = -78 + abs(k - 1.5) * 6
-        d.line(S([L(u, -24), L(u, top)]), fill=(186, 128, 90), width=s(50))
-        fx, fy = L(u, top)
-        d.ellipse(S([(fx - 25, fy - 25), (fx + 25, fy + 25)]), fill=(186, 128, 90))
-        d.arc(S([(fx - 20, fy - 6), (fx + 20, fy + 20)]), 200, 340, fill=(150, 98, 68), width=s(3))   # nail bed
-    for u in (-80, -27, 27, 80):
-        kx, ky = L(u, -26)
-        d.ellipse(S([(kx - 28, ky - 20), (kx + 28, ky + 20)]), fill=(214, 158, 118))
-        d.arc(S([(kx - 22, ky - 12), (kx + 22, ky + 12)]), 200, 340, fill=(236, 186, 146), width=s(4))
-    for u in (-53, 0, 53):                                            # creases between the fingers
-        d.line(S([L(u, -10), L(u, -70)]), fill=(140, 92, 64), width=s(3))
-    # jacket sleeve with a cuff
-    sleeve = [arm_side(580, 150, -1), arm_side(580, 150, 1), arm_side(1000, 190, 1), arm_side(1000, 190, -1)]
-    shaded(lay, sleeve, (34, 44, 62), (14, 18, 28))
-    d = ImageDraw.Draw(lay)
-    d.line(S([arm_side(585, 152, -1), arm_side(585, 152, 1)]), fill=(62, 76, 100), width=s(20))
-    img.paste(lay, (0, 0), lay)
-    # the watch on the wrist
-    wt = watch.rotate(-12, resample=Image.BICUBIC, expand=True)
-    cx, cy = L(0, 290)
-    mb.shadowed(img, wt, (s(cx) - wt.width // 2, s(cy) - wt.height // 2), blur=s(16), off=(s(8), s(18)))
+    cx, cy = 540, 1240
+    # shadow on the road, flattened by the perspective
+    sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).ellipse(S([(cx - 210, 1560), (cx + 210, 1630)]), fill=(0, 0, 0, 170))
+    sh = sh.filter(ImageFilter.GaussianBlur(s(26)))
+    img.paste(sh, (0, 0), sh)
+    # glow: teal close to the watch, the sunset's orange around it
+    gl = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(gl)
+    gd.ellipse(S([(cx - 380, cy - 420), (cx + 380, cy + 420)]), fill=(255, 150, 90, 70))
+    gd.ellipse(S([(cx - 240, cy - 300), (cx + 240, cy + 300)]), fill=TEAL + (90,))
+    gl = gl.filter(ImageFilter.GaussianBlur(s(80)))
+    img.paste(gl, (0, 0), gl)
+    wt = watch.rotate(-8, resample=Image.BICUBIC, expand=True)
+    x0, y0 = s(cx) - wt.width // 2, s(cy) - wt.height // 2
+    pad = s(120)                                   # room for the blur, so the shadow has no hard box edge
+    shadow = Image.new("RGBA", (wt.width + 2 * pad, wt.height + 2 * pad), (0, 0, 0, 0))
+    shadow.paste((0, 0, 0, 150), (pad, pad), wt.split()[3])
+    shadow = shadow.filter(ImageFilter.GaussianBlur(s(30)))
+    img.paste(shadow, (x0 - pad + s(12), y0 - pad + s(30)), shadow)
+    img.paste(wt, (x0, y0), wt)
 
 
 def centered(d, y, text, font, fill, shadow=True):
@@ -233,7 +192,7 @@ def story(lang):
     chip_row(d, 636, t["chips"][0])
     chip_row(d, 712, t["chips"][1])
 
-    rider(img, mb.watch(mb.screen("near-left"), 0.68 * SS))
+    floating(img, mb.watch(mb.screen("near-left"), 0.92 * SS))
     d = ImageDraw.Draw(img, "RGBA")
     f = mb.REG(s(26))
     fw = d.textlength(t["foot"], font=f) + s(44)
