@@ -40,6 +40,9 @@ object SceneBuilder {
     fun nav(route: Route, s: Double, heading: Double, step: Step?, nowMs: Long): Scene {
         val sc = Scene()
         val dist = (step?.startS ?: route.total) - s
+        // backgrounds first: boxes 0..3 are drawn under the lines
+        sc.rects.add(Scene.Rect(0, 0, 256, MAP_TOP, BANNER))
+        sc.rects.add(Scene.Rect(0, MAP_BOTTOM, 256, Scene.H - MAP_BOTTOM, BOTTOM))
 
         // ---- map (drawn first: the banner and the bottom bar are separate boxes, nothing overlaps)
         val mpp = when {             // metres per pixel: zoom in near the turn
@@ -62,7 +65,7 @@ object SceneBuilder {
         // leave room for the arrow (up to 4 lines), the dots and the chevron: route pieces get 16 lines, 330 points
         for (piece in clip(behind)) if (sc.lines.size < 6) sc.addLine(BEHIND, 7, piece.take(maxOf(0, 120 - sc.pointCount())))
         for (piece in clip(ahead)) if (sc.lines.size < 16) sc.addLine(AHEAD, 10, piece.take(maxOf(0, 330 - sc.pointCount())))
-        if (step != null && step.type != "arrive") dot(sc, screen(route.pointAt(step.startS).first), WHITE, 14)
+        if (step != null && step.type != "arrive") dot(sc, screen(route.pointAt(step.startS).first), WHITE, 16)
         dot(sc, screen(route.points.last()), DEST, 16)
         val chevron = listOf(0.0 to -16.0, 11.0 to 10.0, 0.0 to 4.0, -11.0 to 10.0, 0.0 to -16.0)
             .map { (x, y) -> (ME_X + x).roundToInt() to (ME_Y + y).roundToInt() }
@@ -70,7 +73,6 @@ object SceneBuilder {
         sc.addLine(ME, 5, chevron)
 
         // ---- banner: arrow, distance, road
-        sc.rects.add(Scene.Rect(0, 0, 256, MAP_TOP, BANNER))
         val arrow = if (step == null) Arrow.ARRIVE else Maneuver.arrow(step)
         for (poly in Maneuver.shape(arrow)) {
             sc.addLine(WHITE, 7, poly.map { (x, y) -> (14 + x * 1.05).roundToInt() to (16 + y * 1.05).roundToInt() })
@@ -84,7 +86,6 @@ object SceneBuilder {
         sc.labels.add(Scene.Label(88, 58, 164, 9, Scene.ALIGN_LEFT, WHITE, shorten(road, 15)))
 
         // ---- bottom bar: arrival time, distance left
-        sc.rects.add(Scene.Rect(0, MAP_BOTTOM, 256, Scene.H - MAP_BOTTOM, BOTTOM))
         val left = route.total - s
         val etaMs = nowMs + (route.durationS * (left / route.total).coerceIn(0.0, 1.0) * 1000).toLong()
         sc.labels.add(Scene.Label(20, 356, 110, 8, Scene.ALIGN_LEFT, WHITE, SimpleDateFormat("HH:mm", Locale.US).format(Date(etaMs))))
@@ -119,8 +120,11 @@ object SceneBuilder {
     private fun dot(sc: Scene, p: Pair<Double, Double>, color: Int, width: Int) {
         val (x, y) = p
         val r = width / 2.0
-        if (x < r || x > 256 - r || y < MAP_TOP + r || y > MAP_BOTTOM - r) return
-        sc.addLine(color, width, listOf(x.roundToInt() to y.roundToInt(), (x + 1).roundToInt() to y.roundToInt()))
+        if (x < r || x > 256 - r || y < MAP_TOP + r || y > MAP_BOTTOM - r || sc.rects.size >= Scene.MAX_RECTS - 2) return
+        // a round box: the watch's lines have flat ends, so a dot is a box with radius = half its size.
+        // Boxes 0..3 are drawn under the lines, 4.. above: pad with empty boxes so the dot lands on top.
+        while (sc.rects.size < Scene.RECTS_UNDER) sc.rects.add(Scene.Rect(0, 0, 0, 0, 0))
+        sc.rects.add(Scene.Rect((x - r).roundToInt(), (y - r).roundToInt(), width, width, color, width / 2))
     }
 
     /**

@@ -9,12 +9,15 @@
 #include "cn_scene.h"
 
 #define TICK_MS 400
-#define STALE_MS 15000 /* no new scene for this long: show "HP terputus" */
+#define STALE_MS 20000 /* no new scene for this long: show "Menunggu HP..." and let the screen sleep */
+#define AWAKE_EVERY 3   /* ticks between activity stamps: 1.2 s, below the shortest (5 s) screen timeout */
 #define FONT_COUNT 11  /* ROBOTO_MEDIUM(0..10) */
 
 typedef struct {
-    u32 buf[2][(CN_FILE_MAX + 3) / 4]; /* two scene buffers: one shown (the lines point into it), one to load into */
-    u8 cur, have, vib_seq, pad;
+    u32 file[(CN_FILE_MAX + 3) / 4];   /* the scene file being read */
+    lv_point32_t pts[2][CN_MAX_PTS];   /* the points, widened; the lines show one set while the other is filled */
+    u8 cur, have, vib_seq, flags;
+    u8 awake, off_was_disabled, awake_ticks, pad;
     u32 seq, last_new;
     lv_obj_t *rect[CN_MAX_RECTS], *line[CN_MAX_LINES], *label[CN_MAX_LABELS];
     u8 label_font[CN_MAX_LABELS];
@@ -65,6 +68,7 @@ static void show(lv_obj_t *o) { lv_obj_clear_flag(o, FL_HIDDEN); }
 
 static void apply(Comp *s, const u8 *b) {
     const CnHead *h = (const CnHead *)b;
+    lv_point32_t *dst = s->pts[s->cur ^ 1];
     const CnRect *rc = (const CnRect *)(b + 16);
     const CnLine *ln = (const CnLine *)(b + 16 + 12 * h->n_rects);
     const CnPoint *pt = (const CnPoint *)(b + 16 + 12 * h->n_rects + 4 * h->n_lines);
@@ -81,8 +85,9 @@ static void apply(Comp *s, const u8 *b) {
     for (u32 i = 0; i < CN_MAX_LINES; i++) {
         lv_obj_t *o = s->line[i];
         if (i >= h->n_lines || ln[i].n < 2) { hide(o); if (i < h->n_lines) first += ln[i].n; continue; }
+        for (u32 k = 0; k < ln[i].n; k++) { dst[first + k].x = pt[first + k].x; dst[first + k].y = pt[first + k].y; }
         set_line_color(o, ln[i].color); set_line_width(o, ln[i].width);
-        lv_line_set_points(o, pt + first, ln[i].n);
+        lv_line_set_points(o, dst + first, ln[i].n);
         first += ln[i].n;
         show(o);
     }
@@ -102,6 +107,14 @@ static void apply(Comp *s, const u8 *b) {
     }
 }
 
+/* ---- keeping the screen on while scenes arrive ---- */
+
+static void stay_awake(Comp *s, int on) {
+    if (on && !s->awake) { s->off_was_disabled = screen_off_disabled(); screen_set_off_disabled(1); s->awake = 1; s->awake_ticks = 0; }
+    if (!on && s->awake) { screen_set_off_disabled(s->off_was_disabled); s->awake = 0; }
+    if (on && s->awake_ticks++ % AWAKE_EVERY == 0) screen_note_activity();
+}
+
 /* ---- the timer: look for a newer scene, keep the screen on, notice a silent phone ---- */
 
 static void comp_tick(lv_timer_t *t) {
@@ -115,23 +128,20 @@ static void comp_tick(lv_timer_t *t) {
         if (best < 0 || (i32)(hd.seq - best_seq) > 0) { best = i; best_seq = hd.seq; }
     }
     if (best >= 0) {
-        u8 *spare = (u8 *)s->buf[s->cur ^ 1];
-        u32 got = read_file(paths[best], spare, CN_FILE_MAX);
-        if (scene_ok(spare, got)) {
-            const CnHead *h = (const CnHead *)spare;
+        u8 *f = (u8 *)s->file;
+        u32 got = read_file(paths[best], f, CN_FILE_MAX);
+        if (scene_ok(f, got)) {
+            const CnHead *h = (const CnHead *)f;
             if (s->have && h->vib_seq != s->vib_seq && h->vib_id) motor_once(h->vib_id, 1);
-            s->vib_seq = h->vib_seq;
-            apply(s, spare);                  /* the lines now point into `spare`; the old buffer is free */
+            s->vib_seq = h->vib_seq; s->flags = h->flags;
+            apply(s, f);                      /* the lines now point into pts[cur ^ 1]; the other set is free */
             s->cur ^= 1; s->seq = h->seq; s->last_new = lv_tick_get();
             if (!s->have) { s->have = 1; hide(s->wait_title); hide(s->wait_body); }
         }
     }
-    if (s->have) {
-        const CnHead *h = (const CnHead *)s->buf[s->cur];
-        int fresh = lv_tick_get() - s->last_new < STALE_MS;
-        if (fresh) hide(s->stale); else show(s->stale);
-        if (fresh && (h->flags & CN_FLAG_KEEP_AWAKE)) wm_touch_keepalive();
-    }
+    int fresh = s->have && lv_tick_get() - s->last_new < STALE_MS;
+    if (s->have) { if (fresh) hide(s->stale); else show(s->stale); }
+    stay_awake(s, fresh && (s->flags & CN_FLAG_KEEP_AWAKE));
 }
 
 /* ---- the app ---- */
@@ -140,19 +150,21 @@ static void *comp_create(lv_obj_t *root) {
     Comp *s = (Comp *)app_malloc(sizeof(Comp));
     if (!s) return 0;
     fill8(s, 0, sizeof(Comp));
-    for (u32 i = 0; i < CN_MAX_RECTS; i++) { s->rect[i] = mk_box(root, 0, 0, 10, 10, 0, C_CARD); hide(s->rect[i]); }
+    for (u32 i = 0; i < CN_RECTS_UNDER; i++) { s->rect[i] = mk_box(root, 0, 0, 10, 10, 0, C_CARD); hide(s->rect[i]); }
     for (u32 i = 0; i < CN_MAX_LINES; i++) {
         lv_obj_t *o = lv_line_create(root);
-        lv_obj_set_pos(o, 0, 0); set_line_rounded(o, 1); hide(o);
+        lv_obj_set_pos(o, 0, 0); lv_obj_set_size(o, SCREEN_W, SCREEN_H); /* LV_SIZE_CONTENT does not resolve for lines */
+        lv_obj_clear_flag(o, FL_CLICKABLE); set_line_rounded(o, 0); hide(o);
         s->line[i] = o;
     }
+    for (u32 i = CN_RECTS_UNDER; i < CN_MAX_RECTS; i++) { s->rect[i] = mk_box(root, 0, 0, 10, 10, 0, C_CARD); hide(s->rect[i]); }
     for (u32 i = 0; i < CN_MAX_LABELS; i++) {
         s->label[i] = mk_text(root, 0, 0, SCREEN_W, FT_SMALL, C_WHITE, ALIGN_CENTER, "");
         s->label_font[i] = 8; hide(s->label[i]);
     }
     s->wait_title = mk_text(root, 0, 140, SCREEN_W, FT_NAME, C_WHITE, ALIGN_CENTER, "Fit3 Companion");
     s->wait_body = mk_text(root, 16, 190, SCREEN_W - 32, FT_SMALL, C_MUTED, ALIGN_CENTER, "Buka app di HP lalu pilih tujuan");
-    s->stale = mk_text(root, 0, 372, SCREEN_W, FT_SMALL, C_WARN, ALIGN_CENTER, "HP terputus");
+    s->stale = mk_text(root, 0, 372, SCREEN_W, FT_SMALL, C_WARN, ALIGN_CENTER, "Menunggu HP...");
     hide(s->stale);
     s->timer = lv_timer_create(comp_tick, TICK_MS, s);
     comp_tick(s->timer);
@@ -163,6 +175,7 @@ static int comp_back(void *st) { (void)st; return 0; }
 
 static void comp_destroy(void *st) {
     Comp *s = (Comp *)st;
+    stay_awake(s, 0);                     /* give the screen-off setting back */
     if (s->timer) lv_timer_del(s->timer);
     s->timer = 0;
     app_free(s);

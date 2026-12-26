@@ -62,6 +62,21 @@ class NavService : Service(), LocationListener {
     private var warnedFor = -1.0         // startS of the step we last buzzed for (one buzz at 150 m)
     private var lastScene = 0L
     private var arrived = false
+    private var lastPushed: Scene? = null
+    private var lastPushAt = 0L
+
+    /** Resends the last scene every 4 s even when nothing moves (no GPS fix indoors, phone in a pocket),
+     *  so the watch knows the phone is still there and keeps its screen on. */
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            if (!NavState.running) return
+            if (System.currentTimeMillis() - lastPushAt >= 3500) {
+                val sc = lastPushed ?: if (route == null) SceneBuilder.idle("Menunggu GPS", "Pastikan lokasi HP menyala") else null
+                if (sc != null) { sc.vibId = 0; push(sc) }
+            }
+            main.postDelayed(this, 4000)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -81,6 +96,7 @@ class NavService : Service(), LocationListener {
         status("Menghitung rute...")
         push(SceneBuilder.idle("Menghitung rute", dest.name.take(27)))
         if (NavState.simulate) startSimulation(dest) else startGps()
+        main.postDelayed(heartbeat, 4000)
         return START_NOT_STICKY
     }
 
@@ -210,6 +226,7 @@ class NavService : Service(), LocationListener {
     }
 
     private fun push(scene: Scene) {
+        lastPushed = scene; lastPushAt = System.currentTimeMillis()
         seq++
         link.send(Scene.path(seq), scene.encode(seq))
     }

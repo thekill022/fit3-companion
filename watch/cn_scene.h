@@ -8,7 +8,7 @@
  *
  * Layout, little endian, no padding between parts:
  *   CnHead                       16 bytes
- *   CnRect   x n_rects           12 bytes each
+ *   CnRect   x n_rects           12 bytes each (boxes and round dots)
  *   CnLine   x n_lines            4 bytes each
  *   CnPoint  x n_pts              4 bytes each (the lines' points, one after the other)
  *   CnLabel  x n_labels          38 bytes each
@@ -17,7 +17,8 @@
 #define CN_SCENE_H
 
 #define CN_MAGIC 0x31534e43u /* "CNS1" */
-#define CN_MAX_RECTS 8
+#define CN_MAX_RECTS 12
+#define CN_RECTS_UNDER 4 /* boxes 0..3 are drawn under the lines (backgrounds), 4..11 above them (dots) */
 #define CN_MAX_LINES 24
 #define CN_MAX_PTS 400
 #define CN_MAX_LABELS 8
@@ -30,7 +31,7 @@
 typedef struct { u32 magic, seq; u8 n_rects, n_lines, n_labels, flags; u16 n_pts; u8 vib_id, vib_seq; } CnHead;
 typedef struct { i16 x, y, w, h; u16 color; u8 radius, pad; } CnRect;
 typedef struct { u16 color; u8 width, n; } CnLine;
-typedef struct { i16 x, y; } CnPoint; /* same layout as LVGL 8's lv_point_t */
+typedef struct { i16 x, y; } CnPoint; /* in the file; the watch widens them to LVGL's 32-bit points */
 typedef struct { i16 x, y, w; u8 font, align; u16 color; char text[CN_TEXT]; } CnLabel;
 
 #define CN_FILE_MAX (16 + 12 * CN_MAX_RECTS + 4 * CN_MAX_LINES + 4 * CN_MAX_PTS + 38 * CN_MAX_LABELS + 4)

@@ -3,7 +3,7 @@ The Android app has its own encoder (Scene.kt) with the same layout."""
 import struct, zlib
 
 MAGIC = 0x31534E43
-MAX_RECTS, MAX_LINES, MAX_PTS, MAX_LABELS, TEXT = 8, 24, 400, 8, 28
+MAX_RECTS, MAX_LINES, MAX_PTS, MAX_LABELS, TEXT = 12, 24, 400, 8, 28
 KEEP_AWAKE = 1
 
 

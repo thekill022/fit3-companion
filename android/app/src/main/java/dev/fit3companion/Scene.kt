@@ -57,7 +57,8 @@ class Scene {
 
     companion object {
         const val MAGIC = 0x31534E43
-        const val MAX_RECTS = 8
+        const val MAX_RECTS = 12
+        const val RECTS_UNDER = 4   // boxes 0..3 under the lines, 4..11 above
         const val MAX_LINES = 24
         const val MAX_PTS = 400
         const val MAX_LABELS = 8

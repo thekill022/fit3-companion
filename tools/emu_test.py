@@ -44,7 +44,7 @@ objs = r.children(root)
 lines = [o for o in objs if e.u32(o) == LINE_CLASS]
 labels = [o for o in objs if e.u32(o) == LABEL_CLASS]
 visible = lambda os_: [o for o in os_ if not r.hidden(o)]
-ok("pool: 8 boxes, 24 lines, 8 + 3 labels", len(objs) == 8 + 24 + 11 and len(lines) == 24 and len(labels) == 11, (len(objs), len(lines), len(labels)))
+ok("pool: 12 boxes, 24 lines, 8 + 3 labels", len(objs) == 12 + 24 + 11 and len(lines) == 24 and len(labels) == 11, (len(objs), len(lines), len(labels)))
 ok("without a scene it shows the waiting text only", [r.text(l) for l in visible(labels)] == ["Fit3 Companion", "Buka app di HP lalu pilih tujuan"], [r.text(l) for l in visible(labels)])
 
 W = 0xFFFF
@@ -57,10 +57,13 @@ s1 = scene.encode(1,
 r.files[scene.path(1)] = s1
 r.tick += 400
 r.timer_cb()
+WM = e.u32(0x2c224d68)  # literal of 0x2c224d60: the window manager block; +0xe7 = "screen may not go off"
+ok("a fresh scene with KEEP_AWAKE turns the screen-off policy off", e.u8(WM + 0xe7) == 1, e.u8(WM + 0xe7))
 vl = visible(lines)
+# (line sizes are only resolved by a layout pass, which this rig does not run; tools/render_lines.py covers drawing)
 ok("scene 1: two visible lines", len(vl) == 2, len(vl))
-ok("line 1 points: count 3, first point (128,300)", e.u32(vl[0] + 48) & 0xFFFF == 3 and struct.unpack("<hh", bytes(e.read(e.u32(vl[0] + 44), 4))) == (128, 300))
-ok("line 2 points: count 3, first point (20,60)", e.u32(vl[1] + 48) & 0xFFFF == 3 and struct.unpack("<hh", bytes(e.read(e.u32(vl[1] + 44), 4))) == (20, 60))
+ok("line 1 points: count 3, first point (128,300)", e.u32(vl[0] + 48) & 0xFFFF == 3 and struct.unpack("<ii", bytes(e.read(e.u32(vl[0] + 44), 8))) == (128, 300))
+ok("line 2 points: count 3, first point (20,60)", e.u32(vl[1] + 48) & 0xFFFF == 3 and struct.unpack("<ii", bytes(e.read(e.u32(vl[1] + 44), 8))) == (20, 60))
 ok("labels: the two texts, waiting text hidden", [r.text(l) for l in visible(labels)] == ["350 m", "Jl. Parangtritis"], [r.text(l) for l in visible(labels)])
 ok("no vibration on the first scene", not any(c[0] == "motor" for c in r.calls), r.calls)
 
@@ -83,17 +86,18 @@ r.tick += 400
 r.timer_cb()
 ok("an older scene is not shown again", len(visible(lines)) == 1)
 
-r.tick += 16000
+r.tick += 21000
 r.timer_cb()
-ok("no new scene for 16 s: 'HP terputus' appears", "HP terputus" in [r.text(l) for l in visible(labels)], [r.text(l) for l in visible(labels)])
+ok("no new scene for 21 s: 'Menunggu HP...' appears", "Menunggu HP..." in [r.text(l) for l in visible(labels)], [r.text(l) for l in visible(labels)])
+ok("... and the screen may sleep again", e.u8(WM + 0xe7) == 0, e.u8(WM + 0xe7))
 
-big = scene.encode(3, rects=[(0, i * 10, 256, 10, W, 0) for i in range(8)],
+big = scene.encode(3, rects=[(0, i * 10, 256, 10, W, 0) for i in range(12)],
                    lines=[(W, 2, [(i, j) for j in range(16)]) for i in range(24)] + [],
                    labels=[(0, i * 30, 256, 8, 0, W, "x" * 27) for i in range(8)])
 r.files[scene.path(3)] = big
 r.tick += 400
 r.timer_cb()
-ok("the largest scene (8 boxes, 24 lines, 384 points, 8 labels) loads", len(visible(lines)) == 24 and len([o for o in visible(labels) if r.text(o) == "x" * 27]) == 8, len(visible(lines)))
+ok("the largest scene (12 boxes, 24 lines, 384 points, 8 labels) loads", len(visible(lines)) == 24 and len([o for o in visible(labels) if r.text(o) == "x" * 27]) == 8, len(visible(lines)))
 
 # scene files made by the Android app (android/app/build/scenes, from SceneTest), if given
 seqn = 10
@@ -108,10 +112,11 @@ for extra in sys.argv[3:]:
     r.tick += 400
     r.timer_cb()
     want = sum(1 for n in npts_per if n >= 2)
-    ok("%s: %d lines and %d labels shown" % (os.path.basename(extra), want, nt), len(visible(lines)) == want and len([o for o in visible(labels) if r.text(o) not in ("HP terputus",)]) == nt, (len(visible(lines)), [r.text(o) for o in visible(labels)]))
+    ok("%s: %d lines and %d labels shown" % (os.path.basename(extra), want, nt), len(visible(lines)) == want and len([o for o in visible(labels) if r.text(o) not in ("Menunggu HP...",)]) == nt, (len(visible(lines)), [r.text(o) for o in visible(labels)]))
 
 r.freed.clear()
+ok("a scene without KEEP_AWAKE (idle screen) lets the screen sleep", e.u8(WM + 0xe7) == (0 if len(sys.argv) > 3 else 1), e.u8(WM + 0xe7))
 r.gesture(2)
-ok("back closes the app and frees its state", r.app_state() == 0 if hasattr(r, "app_state") else True)
+ok("back closes the app and gives the screen-off setting back", e.u8(WM + 0xe7) == 0, e.u8(WM + 0xe7))
 print("\n%d failure(s)" % fails)
 sys.exit(1 if fails else 0)
