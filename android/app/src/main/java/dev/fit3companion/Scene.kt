@@ -80,7 +80,15 @@ class Scene {
             val sb = StringBuilder()
             for (c in n) {
                 if (Character.getType(c) == Character.NON_SPACING_MARK.toInt()) continue
-                sb.append(if (c.code in 32..126) c else '?')
+                sb.append(when {
+                    c.code in 32..126 -> c
+                    Character.isSpaceChar(c) || c == '\u200B' || c == '\uFEFF' -> ' '
+                    c in "\u2010\u2011\u2012\u2013\u2014\u2212\u00B7\u2022\u2027" -> '-'
+                    c in "\u2018\u2019\u201A" -> '\''
+                    c in "\u201C\u201D\u201E" -> '"'
+                    c == '\u2026' -> '.'
+                    else -> '?'
+                })
             }
             return sb.toString()
         }

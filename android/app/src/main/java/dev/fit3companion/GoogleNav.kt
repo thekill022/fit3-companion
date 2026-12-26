@@ -27,7 +27,12 @@ data class GMaps(
 object GMapsParser {
     private val DIST = Regex("""(\d+(?:[.,]\d+)?)\s*(km|m|mi|ft|yd)\b""", RegexOption.IGNORE_CASE)
 
-    fun parse(title: String, text: String, sub: String, icon: Bitmap?): GMaps? {
+    /** Google writes "70\u202Fm": turn its special spaces (no-break, narrow no-break, thin) into plain ones */
+    private val ODD_SPACE = Regex("""[\p{Zs}\x{200B}\x{FEFF}]""")
+    private fun plain(s: String) = s.replace(ODD_SPACE, " ")
+
+    fun parse(title0: String, text0: String, sub0: String, icon: Bitmap?): GMaps? {
+        val title = plain(title0); val text = plain(text0); val sub = plain(sub0)
         if (title.isBlank() && text.isBlank()) return null
         val dm = DIST.find(title) ?: DIST.find(text)
         val distance = dm?.value?.trim().orEmpty()

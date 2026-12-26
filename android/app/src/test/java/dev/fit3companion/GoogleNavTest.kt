@@ -30,6 +30,15 @@ class GoogleNavTest {
         assertTrue(p("You have arrived", "").arrived)
     }
 
+    @Test fun googleSpaces() {
+        // Google puts a narrow no-break space between number and unit: the watch font has no such glyph
+        val a = p("70 m", "Belok kanan ke Jl. Godean", "5 mnt · 1,2 km · 14.05")
+        assertEquals("70 m", a.distance); assertEquals(70.0, a.metres!!, 0.1); assertEquals(Arrow.RIGHT, a.arrow)
+        assertEquals("Jl. Godean", a.road)
+        assertEquals("5 mnt - 1,2 km - 14.05", Scene.ascii(a.summary))
+        assertEquals("70 m - Jl. Godean", Scene.ascii("70 m – Jl. Godean"))
+    }
+
     @Test fun watchScene() {
         Str.id = true
         val g = p("250 m", "Belok kiri ke Jl. Brawijaya", "12 mnt · 4,3 km · 14.05")
