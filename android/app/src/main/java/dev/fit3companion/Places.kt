@@ -27,7 +27,7 @@ object Places {
 
     /** quick search while typing: Photon only (it is built for this), at most every half second */
     @Throws(IOException::class)
-    fun suggest(query: String, near: LatLng?): List<Place> = sortNear(photon(query, near, 8), near)
+    fun suggest(query: String, near: LatLng?): List<Place> = rank(photon(query, near, 10), query, near).take(8)
 
     /** full search (Enter): both engines, merged */
     @Throws(IOException::class)
@@ -47,17 +47,36 @@ object Places {
             // the same place from both engines: within 150 m and the same name
             if (out.none { Geo.distance(it.pos, p.pos) < 150 && it.name.equals(p.name, ignoreCase = true) }) out.add(p)
         }
-        return sortNear(out, near).take(12)
+        return rank(out, q, near).take(12)
     }
 
-    /** keeps the engines' order for places nearby, then pushes far-away ones down (beyond 300 km) */
-    private fun sortNear(list: List<Place>, near: LatLng?): List<Place> {
-        if (near == null) return list
+    /**
+     * Keeps the engines' order, but places that miss a word of the query go down (searching "rektorat umy",
+     * "Gedung Rektorat UII" matches only one word of two), and so do far-away places (beyond 50 / 300 km).
+     */
+    fun rank(list: List<Place>, query: String, near: LatLng?): List<Place> {
+        val words = words(query).filter { it.length >= 2 }.toSet()
         return list.withIndex().sortedBy { (i, p) ->
-            val km = Geo.distance(near, p.pos) / 1000
-            i + when { km < 50 -> 0.0; km < 300 -> 4.0; else -> 12.0 + km / 1000 }
+            val hay = words(p.name + " " + p.address)
+            val missing = words.count { w -> hay.none { it.startsWith(w) } }
+            val km = if (near == null) 0.0 else Geo.distance(near, p.pos) / 1000
+            i + missing * 20.0 + when { km < 50 -> 0.0; km < 300 -> 4.0; else -> 12.0 + km / 1000 }
         }.map { it.value }
     }
+
+    /** lower case, no accents, a few common Indonesian / English words made the same */
+    private fun words(s: String): List<String> {
+        val n = java.text.Normalizer.normalize(s.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+            .replace(Regex("""\p{Mn}+"""), "")
+        return n.split(Regex("""[^\p{L}\p{N}]+""")).filter { it.isNotEmpty() }.map { ALIAS[it] ?: it }
+    }
+
+    private val ALIAS = mapOf(
+        "university" to "universitas", "univ" to "universitas", "faculty" to "fakultas", "fak" to "fakultas",
+        "gd" to "gedung", "building" to "gedung", "jl" to "jalan", "street" to "jalan", "st" to "jalan",
+        "hospital" to "rumah", "rs" to "rumah", "mosque" to "masjid", "station" to "stasiun",
+        "beach" to "pantai", "market" to "pasar", "school" to "sekolah",
+    )
 
     private fun lang() = if (Str.id) "id" else "en"
 

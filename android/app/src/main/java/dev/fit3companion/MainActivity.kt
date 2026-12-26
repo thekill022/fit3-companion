@@ -254,9 +254,30 @@ class MainActivity : Activity() {
     private fun showResults(found: List<Place>?, near: LatLng?, title: String? = null) {
         results.removeAllViews()
         if (found == null) { results.add(text(14f, DANGER).apply { text = Str.searchFailed; setPadding(dp(4), dp(10), 0, 0) }); return }
-        if (found.isEmpty()) { results.add(text(14f, MUTED).apply { text = Str.notFound; setPadding(dp(4), dp(10), 0, 0) }); return }
+        if (found.isEmpty()) {
+            results.add(text(14f, MUTED).apply { text = Str.notFound; setPadding(dp(4), dp(10), 0, 0) })
+            if (title == null) results.add(googleRow(), 8)
+            return
+        }
         if (title != null) results.add(text(13f, MUTED).apply { text = title; setPadding(dp(4), 0, 0, 0) }, 14)
         for (p in found) results.add(placeRow(p, near), 8)
+        if (title == null) results.add(googleRow(), 8)
+    }
+
+    /** OpenStreetMap does not know every building: let Google Maps find it, then Share it back here */
+    private fun googleRow(): View = text(15f, ACCENT, bold = true).apply {
+        val q = query.text.toString().trim()
+        text = Str.searchInGoogle(q)
+        background = pressable(BG, 16); setPadding(dp(16), dp(14), dp(16), dp(14)); isClickable = true
+        setOnClickListener {
+            val maps = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(q)))
+                .setPackage("com.google.android.apps.maps")
+            try { startActivity(maps) } catch (_: Exception) {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://www.google.com/maps/search/?api=1&query=" + android.net.Uri.encode(q))))
+            }
+            NavState.status = Str.shareBack; refresh()
+        }
     }
 
     private fun placeRow(p: Place, near: LatLng?): View {
