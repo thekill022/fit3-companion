@@ -126,6 +126,44 @@ object SceneBuilder {
         return sc
     }
 
+    /**
+     * Google Maps mode: Google's instruction in the banner (arrow, distance, road), its trip summary at the bottom,
+     * and in the map your trail and the way you face (Google does not share the route's shape).
+     */
+    fun google(g: GMaps, trail: List<LatLng>, me: LatLng?, heading: Double): Scene {
+        val sc = Scene()
+        sc.rects.add(Scene.Rect(0, 0, 256, MAP_TOP, BANNER))
+        sc.rects.add(Scene.Rect(0, MAP_BOTTOM, 256, Scene.H - MAP_BOTTOM, BOTTOM))
+        if (me != null && trail.size >= 2) {
+            val mpp = if ((g.metres ?: 1000.0) < 150) 1.0 else 2.0
+            val h = Math.toRadians(heading)
+            val pts = trail.map { p ->
+                val (x, y) = Geo.toLocal(me, p)
+                val fwd = x * sin(h) + y * cos(h)
+                val right = x * cos(h) - y * sin(h)
+                (ME_X + right / mpp) to (ME_Y - fwd / mpp)
+            } + listOf(ME_X to ME_Y)
+            for (piece in clip(pts)) if (sc.lines.size < 12) sc.addLine(AHEAD, 8, piece.take(maxOf(0, 300 - sc.pointCount())))
+        }
+        // no route ahead to draw: the space above you shows the next turn, large
+        for (poly in Maneuver.shape(g.arrow)) {
+            sc.addLine(WHITE, 14, poly.map { (x, y) -> (ME_X - 64 + x * 2.0).roundToInt() to (128 + y * 2.0).roundToInt() })
+        }
+        val chevron = listOf(0.0 to -16.0, 11.0 to 10.0, 0.0 to 4.0, -11.0 to 10.0, 0.0 to -16.0)
+            .map { (x, y) -> (ME_X + x).roundToInt() to (ME_Y + y).roundToInt() }
+        sc.addLine(Scene.rgb(0, 0, 0), 9, chevron)
+        sc.addLine(ME, 5, chevron)
+        for (poly in Maneuver.shape(g.arrow)) {
+            sc.addLine(WHITE, 7, poly.map { (x, y) -> (14 + x * 1.05).roundToInt() to (16 + y * 1.05).roundToInt() })
+        }
+        sc.labels.add(Scene.Label(88, 12, 160, 4, Scene.ALIGN_LEFT, WHITE,
+            if (g.arrived) Str.arrivedShort else shorten(g.distance.ifBlank { Str.now }, 9)))
+        sc.labels.add(Scene.Label(88, 58, 164, 9, Scene.ALIGN_LEFT, WHITE, shorten(g.road, 15)))
+        sc.labels.add(Scene.Label(8, 356, 240, 8, Scene.ALIGN_CENTER, MUTED, shorten(g.summary.replace("·", "-"), 26)))
+        sc.labels.add(Scene.Label(8, 104, 240, 8, Scene.ALIGN_CENTER, Scene.rgb(110, 120, 130), "Google Maps"))
+        return sc
+    }
+
     fun formatDistance(m: Double): String = when {
         m < 0 -> "0 m"
         m < 1000 -> "${((m / 10).roundToInt() * 10)} m"

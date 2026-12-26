@@ -49,6 +49,10 @@ class MainActivity : Activity() {
     private lateinit var simulate: Switch
     private lateinit var startStop: TextView
     private lateinit var battery: TextView
+    private lateinit var modeOwn: TextView
+    private lateinit var modeGoogle: TextView
+    private lateinit var destTitle: TextView
+    private lateinit var searchBox: LinearLayout
 
     // ---- palette (matches the watch screens and the README banner)
     private val BG = Color.rgb(13, 16, 18)
@@ -142,9 +146,24 @@ class MainActivity : Activity() {
         }
         col.add(battery, 14)
 
+        // mode: our own route (OpenStreetMap) or Google Maps' directions
+        val modes = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; background = round(CARD, 14); setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        fun modeButton(label: String, google: Boolean) = text(15f, TEXT, bold = true).apply {
+            text = label; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(10)); isClickable = true
+            setOnClickListener { setMode(google) }
+        }
+        modeOwn = modeButton(Str.modeOwn, false)
+        modeGoogle = modeButton(Str.modeGoogle, true)
+        modes.addView(modeOwn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        modes.addView(modeGoogle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        col.add(modes, 18)
+
         // destination card with the big start button
         val dest = card()
-        dest.add(text(13f, MUTED).apply { text = Str.destTitle })
+        destTitle = text(13f, MUTED).apply { text = Str.destTitle }
+        dest.add(destTitle)
         destName = text(22f, bold = true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
         dest.add(destName, 4)
         destAddr = text(13f, MUTED).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.END }
@@ -162,7 +181,7 @@ class MainActivity : Activity() {
             setOnClickListener { toggle() }
         }
         dest.add(startStop, 14)
-        col.add(dest, 20)
+        col.add(dest, 12)
 
         // search
         val field = LinearLayout(this).apply {
@@ -185,10 +204,12 @@ class MainActivity : Activity() {
             })
         }
         field.addView(query, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        col.add(field, 24)
-        col.add(text(12f, MUTED).apply { text = Str.shareTip; setPadding(dp(4), 0, dp(4), 0) }, 8)
+        searchBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        searchBox.add(field, 24)
+        searchBox.add(text(12f, MUTED).apply { text = Str.shareTip; setPadding(dp(4), 0, dp(4), 0) }, 8)
         results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        col.add(results, 6)
+        searchBox.add(results, 6)
+        col.add(searchBox)
 
         // options
         val opts = card()
@@ -230,6 +251,43 @@ class MainActivity : Activity() {
         simulate.isChecked = NavState.simulate
         startStop.text = if (NavState.running) Str.stop else Str.start
         startStop.background = pressable(if (NavState.running) DANGER else if (d == null) FIELD else ACCENT, 16)
+
+        // the mode switch, and the Google Maps mode's own card
+        val google = Prefs.google(this)
+        modeOwn.background = if (google) null else round(ACCENT, 11)
+        modeGoogle.background = if (google) round(ACCENT, 11) else null
+        modeOwn.setTextColor(if (google) MUTED else Color.WHITE)
+        modeGoogle.setTextColor(if (google) Color.WHITE else MUTED)
+        searchBox.visibility = if (google) View.GONE else View.VISIBLE
+        simulate.visibility = if (google) View.GONE else View.VISIBLE
+        if (google) {
+            destTitle.text = Str.googleTitle
+            destName.text = NavState.gmaps?.let { listOf(it.distance, it.road).filter { s -> s.isNotBlank() }.joinToString(" · ") }
+                ?: Str.googleStart
+            destName.setTextColor(TEXT)
+            destAddr.text = if (GoogleListener.granted(this)) Str.googleHow else Str.allowAccess
+            destAddr.maxLines = 8
+            destAddr.visibility = View.VISIBLE
+            approx.visibility = View.GONE
+            startStop.text = if (NavState.running) Str.stop else Str.connect
+            startStop.background = pressable(if (NavState.running) DANGER else ACCENT, 16)
+        } else {
+            destTitle.text = Str.destTitle
+        }
+    }
+
+    private fun setMode(google: Boolean) {
+        if (NavState.running && google != Prefs.google(this)) {
+            startService(Intent(this, NavService::class.java).setAction(NavService.ACTION_STOP))
+        }
+        Prefs.setGoogle(this, google)
+        NavState.google = google
+        if (google && !GoogleListener.granted(this)) askNotificationAccess()
+        refresh()
+    }
+
+    private fun askNotificationAccess() {
+        try { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (_: Exception) {}
     }
 
     // ---- search ----
@@ -359,6 +417,15 @@ class MainActivity : Activity() {
     private fun toggle() {
         if (NavState.running) {
             startService(Intent(this, NavService::class.java).setAction(NavService.ACTION_STOP))
+            return
+        }
+        if (Prefs.google(this)) {
+            // Google Maps mode: needs notification access; GPS only for the trail
+            if (!GoogleListener.granted(this)) { askNotificationAccess(); return }
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { askPermissions(); return }
+            askBatteryExemption()
+            val i = Intent(this, NavService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
             return
         }
         if (NavState.destination == null) { NavState.status = Str.pickFirst; refresh(); query.requestFocus(); return }

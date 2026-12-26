@@ -27,6 +27,7 @@
 
 | | |
 |---|---|
+| 🧭 **Mode Google Maps** | Navigasi di Google Maps seperti biasa; jam menampilkan panah, jarak, nama jalan, dan ringkasan perjalanannya, plus jejakmu. Rute, posisi, dan status tiba dari Google, sama persis dengan di HP. |
 | 🗺️ **Peta heading-up** | Rute di depan (biru), yang sudah dilewati (abu-abu), belokan berikutnya (putih), tujuan (merah), posisimu (chevron kuning). Zoom otomatis mendekati belokan. |
 | ↪️ **Panah dan jarak** | Banner berisi panah belokan, jarak, dan nama jalan berikutnya. |
 | 📳 **Getar** | 150 m sebelum belok, dan saat tiba. |
@@ -60,6 +61,11 @@ Dari [Release](https://github.com/thekill022/fit3-companion/releases/latest) ter
 Di HP, atur **Pengaturan → Aplikasi → Fit3 Companion → Baterai → Tidak dibatasi**, supaya Android tidak menghentikannya di kantong.
 
 ## Pakai
+
+Dua mode, dipilih di bagian atas app:
+
+- **Google Maps:** izinkan *Akses notifikasi* sekali (kalau Android bilang dibatasi: Info aplikasi → ⋮ → *Izinkan setelan terbatas*), tekan **Hubungkan**, lalu mulai navigasi di Google Maps. Notifikasi Google Maps harus menyala.
+- **Rute sendiri** (OpenStreetMap, menggambar garis rute di jam):
 
 1. Di jam, buka **Application Hub → Companion**.
 2. Di HP, buka **Fit3 Companion** lalu cari tempat, atau dari Google Maps buka tempat → **Bagikan** → Fit3 Companion.

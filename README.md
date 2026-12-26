@@ -37,6 +37,7 @@
 
 | | |
 |---|---|
+| 🧭 **Google Maps mode** | Navigate in Google Maps as usual; the watch shows its arrows, distance, road and trip summary, plus your trail. Google's route, position and arrival, exactly as on the phone. |
 | 🗺️ **Heading-up map** | Route ahead (blue), route behind (grey), next turn (white), destination (red), you (yellow chevron). Zooms in as a turn gets close. |
 | ↪️ **Arrow and distance** | The banner shows the next manoeuvre, the distance to it and the road name. |
 | 📳 **Buzz** | 150 m before a turn, and on arrival. |
@@ -73,6 +74,11 @@ On the phone, set **Settings → Apps → Fit3 Companion → Battery → Unrestr
 
 ## Use
 
+Two modes, switched at the top of the app:
+
+- **Google Maps:** allow *Notification access* once (if Android says it is restricted: App info → ⋮ → *Allow restricted settings*), tap **Connect**, then start navigation in Google Maps. Google Maps notifications must be on.
+- **Own route** (OpenStreetMap, draws the route on the watch):
+
 1. On the watch, open **Application Hub → Companion**.
 2. On the phone, open **Fit3 Companion** and search for a place, or in Google Maps open a place → **Share** → Fit3 Companion.
 3. Tap **Start navigation** and put the phone away.
@@ -97,6 +103,8 @@ There is no account, no analytics and no server of this project. The phone talks
 - the watch, over Bluetooth;
 - the public [OSRM](https://project-osrm.org/) demo server, with your position and destination, to get the route (car profile);
 - [Photon](https://photon.komoot.io) and [Nominatim](https://nominatim.org), with what you type and your rough position, to search.
+
+In Google Maps mode the app reads only Google Maps' navigation notification, on the phone; nothing is sent anywhere but the watch.
 
 Recent places stay on the phone. Map data © OpenStreetMap contributors. The public servers have fair-use limits; please do not script them.
 
